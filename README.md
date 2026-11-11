@@ -148,7 +148,7 @@ defaults), then runs one installer per topic (`mise/`, `fonts/`, `apps/`, `neovi
   ligature support).
 - **Applications** — Homebrew casks, listed by cask name: cmux, ghostty, github (GitHub Desktop), hex
   (voice dictation, from the `anomalyco/tap` tap; Apple Silicon and macOS 15+), kitty,
-  obsidian, rectangle, sequel-ace, sublime-text, tldraw and zed. None is on by default,
+  obsidian, rectangle, sequel-ace, sublime-text, tldraw, trilium-notes and zed. None is on by default,
   because IT's machine image already installs the standard apps. Type any
   other cask name (for example `raycast`) to add it; it is
   checked against Homebrew before anything installs. An app already in
