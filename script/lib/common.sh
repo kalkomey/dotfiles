@@ -19,19 +19,9 @@ dry() { [[ "$DRY_RUN" == 1 ]]; }
 is_macos() { [[ "$(uname -s)" == "Darwin" ]]; }
 is_linux() { [[ "$(uname -s)" == "Linux" ]]; }
 
-# Which shell to set up: your login shell ($SHELL), when it is zsh or bash. That follows what you
-# actually use (an old Mac, or one never moved to zsh, may still run bash; a Linux box may run
-# zsh) instead of guessing from the OS. Anything else falls back to the platform default
-# (zsh on macOS, bash on Linux). DOTFILES_SHELL=zsh|bash overrides. Not saved with the other
-# answers: it is read fresh each run, so switching shells and re-running follows you.
-user_shell() {
-  local s="${DOTFILES_SHELL:-${SHELL:-}}"
-  s="${s##*/}"
-  case "$s" in
-    zsh|bash) echo "$s" ;;
-    *) if is_macos; then echo zsh; else echo bash; fi ;;
-  esac
-}
+# dotfiles_os, user_shell and topic_applies (which topics apply to this OS and shell) are in env.sh.
+. "$DOTFILES_ROOT/script/lib/env.sh"
+
 uses_zsh() { [[ "$(user_shell)" == zsh ]]; }
 uses_bash() { [[ "$(user_shell)" == bash ]]; }
 

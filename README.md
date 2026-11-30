@@ -212,6 +212,10 @@ functions (`git/`, `system/`, `tmux/`, ...); put personal settings in `~/.zshrc.
 `~/.bashrc.local`. Any other shell falls back to zsh on macOS and bash on Linux. Override with
 `DOTFILES_SHELL=zsh|bash`. `script/bootstrap` links `~/.zshrc` only for zsh users.
 
+Which topics run on which OS and shell is declared once, in `script/topics` (for example `fonts os=macos`,
+`zsh shell=zsh`). `bin/dot`, `script/ask` and `script/bootstrap` all read it through `topic_applies`; a topic
+with no row runs everywhere, and a new gated topic needs one line there, not a copy of the check.
+
 Not available on Linux, and skipped: Nerd Fonts and desktop apps (Homebrew casks
 exist only on macOS; use your system's font settings and package sources instead), and
 the Colima step in `docker/` (install Docker Engine for your distribution). tmux

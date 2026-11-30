@@ -5,10 +5,19 @@
 # `dot` handles installation, updates, things like that. Run it periodically
 # to make sure you're on the latest and greatest.
 export DOTHOME=$HOME/.dotfiles
+DOTFILES_ROOT=$DOTHOME
+. "$DOTHOME/script/lib/env.sh"
 
-DISTRO=$(uname)
-case $DISTRO in
-  'Darwin'|'Linux')
+# run_topic <topic> <heading>: run a topic's installer, unless script/topics says it does not
+# apply to this OS and shell.
+run_topic() {
+  topic_applies "$1" || return 0
+  echo "$2"
+  bash "$DOTHOME/$1/install.sh" 2>&1
+}
+
+case $(dotfiles_os) in
+  macos|linux)
     # Ask every question up front (languages, tools, fonts, apps, Neovim, oh-my-zsh and its plugins)
     # so the slow steps below run unattended. Installs Xcode CLT (macOS), Homebrew and
     # mise first, because answers are validated against them. On Linux, Homebrew
@@ -21,11 +30,8 @@ case $DISTRO in
     # Install/upgrade homebrew packages
     echo "Homebrew update"
     bash $DOTHOME/homebrew/install.sh 2>&1
-    # Docker through Colima, for macOS only (on Linux the engine runs natively)
-    if [ "$DISTRO" = 'Darwin' ]; then
-      echo "Docker update (Colima + CLI; not Docker Desktop)"
-      bash $DOTHOME/docker/install.sh 2>&1
-    fi
+    # Docker through Colima (macOS only; on Linux the engine runs natively)
+    run_topic docker "Docker update (Colima + CLI; not Docker Desktop)"
     # Languages (ruby, node, ...) and CLI tools via mise
     echo "mise update"
     bash $DOTHOME/mise/install.sh 2>&1
@@ -33,28 +39,13 @@ case $DISTRO in
     echo "Ruby gems update"
     bash $DOTHOME/ruby/install.sh 2>&1
     # Nerd Fonts and desktop apps are Homebrew casks, so macOS only
-    if [ "$DISTRO" = 'Darwin' ]; then
-      echo "Fonts update"
-      bash $DOTHOME/fonts/install.sh 2>&1
-      echo "Applications update"
-      bash $DOTHOME/apps/install.sh 2>&1
-    fi
+    run_topic fonts "Fonts update"
+    run_topic apps "Applications update"
     echo "Neovim update"
     bash $DOTHOME/neovim/install.sh 2>&1
-    # Set up the shell you actually use (your login shell), not whatever the OS ships.
-    # Anything but zsh or bash falls back to zsh on macOS and bash on Linux.
-    case "${DOTFILES_SHELL:-${SHELL:-}}" in
-      *zsh) USER_SHELL=zsh ;;
-      *bash) USER_SHELL=bash ;;
-      *) if [ "$DISTRO" = 'Darwin' ]; then USER_SHELL=zsh; else USER_SHELL=bash; fi ;;
-    esac
-    if [ "$USER_SHELL" = zsh ]; then
-      echo "oh-my-zsh update"
-      bash $DOTHOME/zsh/install.sh 2>&1
-    else
-      echo "bash setup"
-      bash $DOTHOME/bash/install.sh 2>&1
-    fi
+    # Set up the shell you actually use (your login shell); script/topics picks which of these runs.
+    run_topic zsh "oh-my-zsh update"
+    run_topic bash "bash setup"
     echo "starship update"
     bash $DOTHOME/starship/install.sh 2>&1
     # Claude Code status line (only if Claude Code is in use; never overwrites)

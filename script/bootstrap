@@ -131,7 +131,7 @@ install_dotfiles () {
   while IFS= read -r src
   do
     # zsh's files (~/.zshrc) are for zsh users only; bash users get a block in ~/.bashrc instead
-    case "$src" in "$DOTFILES_ROOT"/zsh/*) uses_zsh || continue ;; esac
+    case "$src" in "$DOTFILES_ROOT"/zsh/*) topic_applies zsh || continue ;; esac
     link_dotfile "$src" "$HOME/.$(basename "${src%.*}")"
   done < <(find "$DOTFILES_ROOT" -maxdepth 2 -name '*.symlink' | sort)
   link_summary
@@ -141,7 +141,7 @@ install_dotfiles () {
 # .zshrc loads it last). Create it from the template, but never touch an existing
 # one, or one that is a symlink.
 setup_zshrc_local () {
-  uses_zsh || return 0
+  topic_applies zsh || return 0
   local f="$HOME/.zshrc.local"
   if [ -e "$f" ] || [ -L "$f" ]
   then

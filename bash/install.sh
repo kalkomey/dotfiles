@@ -9,7 +9,6 @@
 
 set -euo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/script/lib/common.sh"
-uses_bash || { say "Your shell is not bash; skipping bash setup (see zsh/install.sh)."; exit 0; }
 install_prelude
 
 block="# Managed by ~/.dotfiles/bash/install.sh; put your own settings in ~/.bashrc.local."

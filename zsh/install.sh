@@ -8,7 +8,6 @@
 
 set -euo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/script/lib/common.sh"
-uses_zsh || { say "Your shell is not zsh; skipping oh-my-zsh and zsh setup (see bash/install.sh)."; exit 0; }
 install_prelude
 
 if [[ -n "${SKIP_ZSH:-}" ]]; then

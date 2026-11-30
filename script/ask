@@ -91,16 +91,11 @@ if [[ -n "$SAVED_VARS" ]] && ! dry; then
 fi
 
 ask_mise
-if is_macos; then
-  ask_fonts
-  ask_apps
-else
-  # Nerd Fonts and desktop apps are Homebrew casks, which exist only on macOS.
-  FONTS=none
-  APPS=none
-fi
+# Where each topic applies is in script/topics.
+if topic_applies fonts; then ask_fonts; else FONTS=none; fi
+if topic_applies apps; then ask_apps; else APPS=none; fi
 ask_neovim
-if uses_zsh; then
+if topic_applies zsh; then
   ask_shell
   ask_zsh
 else

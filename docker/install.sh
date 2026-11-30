@@ -17,11 +17,6 @@ set -euo pipefail
 
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/script/lib/common.sh"
 
-if is_linux; then
-  say "Docker: on Linux the engine runs natively, so Colima (a VM for macOS) is not needed. Install Docker Engine for your distribution; skipping."
-  exit 0
-fi
-
 load_brew || die "Homebrew is not installed. Run script/ask (it installs Homebrew), or bin/dot."
 
 # --- Refuse to quietly coexist with Docker Desktop or OrbStack ---------------
