@@ -40,7 +40,7 @@ TOOL_DESCS=(
   "HashiCorp Vault"
   "YAML linter (also installs uv, which mise needs to install it)"
   "Yarn package manager"
-  "Smarter cd that learns your directories (z, zi); loaded by ~/.zshrc"
+  "Smarter cd that learns your directories (z, zi); loaded by ~/.zshrc or ~/.bashrc"
 )
 TOOL_VERS=()
 TOOL_ON=(1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1)
@@ -48,4 +48,11 @@ TOOL_ON=(1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1)
 ask_mise() {
   resolve_choice MISE_LANGUAGES LANG "Languages (installed globally via mise):" 1 1
   resolve_choice MISE_TOOLS     TOOL "CLI tools (installed globally via mise):" 0 1
+  # The aqua package for the AWS Session Manager plugin is macOS-only; skip it elsewhere
+  # rather than fail the whole mise install.
+  if is_linux && [[ " ${MISE_TOOLS:-} " == *" aqua:aws/session-manager-plugin "* ]]; then
+    MISE_TOOLS="${MISE_TOOLS/aqua:aws\/session-manager-plugin/}"
+    MISE_TOOLS="$(echo $MISE_TOOLS)"   # squeeze the gap
+    warn "Skipping the AWS Session Manager plugin: mise only has it for macOS."
+  fi
 }
