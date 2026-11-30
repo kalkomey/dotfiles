@@ -100,18 +100,18 @@ generate_completions
 # after it, win over Homebrew's ruby/node. The block is replaced on every run, so changes here
 # reach existing installs; the versions resolve the same way as in an interactive shell because
 # both follow mise's config.
-ZPROFILE_BODY='if [ -x /opt/homebrew/bin/brew ]; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-elif [ -x /usr/local/bin/brew ]; then
-  eval "$(/usr/local/bin/brew shellenv)"
-elif [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
-  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-elif [ -x "$HOME/.linuxbrew/bin/brew" ]; then
-  eval "$("$HOME/.linuxbrew/bin/brew" shellenv)"
+# load_brew (script/lib/brew-env.sh) found Homebrew already, so the block embeds that one path
+# and does not repeat the list of places Homebrew can live.
+ZPROFILE_BODY=""
+if [[ -n "${HOMEBREW_PREFIX:-}" ]]; then
+  ZPROFILE_BODY="if [ -x \"$HOMEBREW_PREFIX/bin/brew\" ]; then
+  eval \"\$(\"$HOMEBREW_PREFIX/bin/brew\" shellenv)\"
 fi
-if command -v mise >/dev/null 2>&1; then
-  eval "$(mise activate zsh --shims)"
-fi'
+"
+fi
+ZPROFILE_BODY="${ZPROFILE_BODY}if command -v mise >/dev/null 2>&1; then
+  eval \"\$(mise activate zsh --shims)\"
+fi"
 rc_block "$HOME/.zprofile" "zsh login" "$ZPROFILE_BODY"
 
 # The plugin list, minus names that are not oh-my-zsh plugins here any more: fzf, zoxide

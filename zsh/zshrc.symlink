@@ -18,6 +18,14 @@ export SOURCE_DIR=$HOME/src
 # aios worktrees root, used by mux() and its completion
 export AIOS_WORKTREES=$HOME/aios/worktrees
 
+# Homebrew, then mise, in that order. `brew shellenv` puts Homebrew's bin dirs at the front of
+# PATH and sets HOMEBREW_PREFIX, which zsh/fpath.zsh and zsh/typing.sh read; `mise activate`
+# (below) then puts mise's tool dirs in front of those, so the ruby/node/etc. you get are mise's,
+# not copies Homebrew installed as dependencies of other formulae. Don't move mise above this,
+# and don't run `brew shellenv` after it. (Homebrew's installer usually adds this line to
+# ~/.zprofile already; repeating it here is harmless and means this file does not depend on that.)
+[ -r "$DOTHOME/script/lib/brew-env.sh" ] && . "$DOTHOME/script/lib/brew-env.sh" && load_brew
+
 # all of our zsh files
 typeset -U config_files
 config_files=($DOTHOME/**/*.zsh)
@@ -63,22 +71,8 @@ export PATH="$HOME/.cargo/bin:$PATH"
 
 export DOCKER_PLATFORM="linux/$(uname -m)"
 
-# Homebrew, then mise, in that order. `brew shellenv` puts Homebrew's bin dirs at
-# the front of PATH, and `mise activate` then puts mise's tool dirs in front of
-# those, so the ruby/node/etc. you get are mise's, not copies Homebrew installed as
-# dependencies of other formulae. Don't move mise above this, and don't run
-# `brew shellenv` after it. (Homebrew's installer usually adds this line to
-# ~/.zprofile already; repeating it here is harmless and means this file does not
-# depend on that.)
-if [ -x /opt/homebrew/bin/brew ]; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-elif [ -x /usr/local/bin/brew ]; then
-  eval "$(/usr/local/bin/brew shellenv)"
-elif [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
-  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-elif [ -x "$HOME/.linuxbrew/bin/brew" ]; then
-  eval "$("$HOME/.linuxbrew/bin/brew" shellenv)"
-fi
+# Homebrew was put on PATH near the top of this file (before the *.zsh files, which read
+# HOMEBREW_PREFIX). mise comes after it, so mise's tool dirs sit in front of Homebrew's.
 
 # mise manages ruby, node, and CLI tools (see mise/install.sh). Activate it
 # before oh-my-zsh so tools it provides (fzf, direnv, zoxide) exist when plugins load.

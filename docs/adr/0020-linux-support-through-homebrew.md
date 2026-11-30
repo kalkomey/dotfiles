@@ -13,9 +13,10 @@ works the same on both. We do not want to maintain apt, dnf and pacman variants 
 ## Decision
 
 - On Linux, Homebrew (Linuxbrew) supplies every package, including `mise`. We never call the system package manager.
-- `setup.sh` and `script/lib/common.sh` accept macOS and Linux (`is_macos`, `is_linux`, `require_supported_os`). `load_brew`
-  also looks in `/home/linuxbrew/.linuxbrew` and `~/.linuxbrew`, and so do `zshrc.symlink`, the `~/.zprofile` block,
-  `fpath.zsh` and `typing.sh`.
+- `setup.sh` and `script/lib/common.sh` accept macOS and Linux (`is_macos`, `is_linux`, `require_supported_os`). Where
+  Homebrew can live (Apple Silicon, Intel, `/home/linuxbrew/.linuxbrew`, `~/.linuxbrew`) is listed once, in
+  `script/lib/brew-env.sh`, whose `load_brew` is sourced by `bin/dot`, `common.sh`, `bashrc.sh` and `zshrc.symlink`. `fpath.zsh` and
+  `typing.sh` read `$HOMEBREW_PREFIX`, and the `~/.zprofile` block embeds the one path `load_brew` found.
 - Homebrew's own Linux requirements (git, curl, file, procps, make, a C compiler) are checked, not installed. If something is
   missing the installer stops and names it.
 - Things that exist only on macOS are skipped on Linux, with a message: Nerd Fonts and desktop apps (Homebrew casks), and Colima

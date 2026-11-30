@@ -18,10 +18,7 @@ done
 unset _d
 
 # Homebrew (Linuxbrew), then mise, in that order, so mise's tools win over formula copies.
-for _b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
-  if [ -x "$_b" ]; then eval "$("$_b" shellenv)"; break; fi
-done
-unset _b
+[ -r "$DOTHOME/script/lib/brew-env.sh" ] && . "$DOTHOME/script/lib/brew-env.sh" && load_brew
 command -v mise >/dev/null 2>&1 && eval "$(mise activate bash)"
 
 # History: bigger, de-duplicated, shared across sessions.

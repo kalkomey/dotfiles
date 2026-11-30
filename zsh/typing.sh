@@ -3,11 +3,6 @@
 # installs them if you chose them. ~/.zshrc sources this last: syntax-highlighting has to
 # come after everything that binds keys or widgets. Skipped if they are not installed.
 for _p in zsh-autosuggestions zsh-syntax-highlighting; do
-  for _d in "${HOMEBREW_PREFIX:-/opt/homebrew}" /usr/local /home/linuxbrew/.linuxbrew "$HOME/.linuxbrew"; do
-    if [[ -r "$_d/share/$_p/$_p.zsh" ]]; then
-      source "$_d/share/$_p/$_p.zsh"
-      break
-    fi
-  done
+  [[ -r "${HOMEBREW_PREFIX:-}/share/$_p/$_p.zsh" ]] && source "$HOMEBREW_PREFIX/share/$_p/$_p.zsh"
 done
-unset _p _d
+unset _p

@@ -16,12 +16,8 @@ case $DISTRO in
     bash $DOTHOME/script/ask
     # script/ask may have just installed Homebrew in its own process, so this
     # shell's PATH does not have it yet. Put it there for the steps below.
-    for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
-      if [ -x "$brew_bin" ]; then
-        eval "$("$brew_bin" shellenv)"
-        break
-      fi
-    done
+    . "$DOTHOME/script/lib/brew-env.sh"
+    load_brew || true
     # Install/upgrade homebrew packages
     echo "Homebrew update"
     bash $DOTHOME/homebrew/install.sh 2>&1

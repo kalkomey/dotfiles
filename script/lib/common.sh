@@ -72,8 +72,8 @@ require_supported_os() {
   [[ $EUID -ne 0 ]] || die "Do not run as root."
 }
 
-# Where Homebrew can live: Apple Silicon, Intel Mac, then Linux (system-wide, then per-user).
-BREW_CANDIDATES=(/opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew")
+# load_brew: where Homebrew can live is decided in one place.
+. "$DOTFILES_ROOT/script/lib/brew-env.sh"
 
 # Homebrew's own Linux requirements (https://docs.brew.sh/Homebrew-on-Linux). We do not
 # install these: that would mean using the system package manager. Prints what is missing.
@@ -169,15 +169,6 @@ derive_answers() {
 }
 
 # --- Prerequisites -----------------------------------------------------------
-# Put Homebrew on PATH if it is installed. Returns 1 if it is not.
-load_brew() {
-  local b
-  for b in "${BREW_CANDIDATES[@]}"; do
-    [[ -x "$b" ]] && eval "$("$b" shellenv)" && return 0
-  done
-  return 1
-}
-
 # Prints a note if mise is installed somewhere other than Homebrew (for example the
 # curl installer's ~/.local/bin): 'brew upgrade' will not update it, and a login
 # shell may not have its directory on PATH.
