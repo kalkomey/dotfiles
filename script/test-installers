@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Runs the topic installers for real against a temp $HOME, with stub brew and mise, and checks
+# what they write. Also checks which topics bin/dot runs for each OS and shell, and what
+# script/bootstrap would link. Run: script/test-installers
+set -u
+. "$(cd "$(dirname "$0")" && pwd)/lib/testing.sh"
+root="$TEST_ROOT"
+BEGIN_BASH='# >>> dotfiles (bash) >>>'
+BEGIN_LOGIN='# >>> dotfiles (bash login) >>>'
+count() { grep -cF -- "$2" "$1" 2>/dev/null || true; }
+install() { # install <topic> [VAR=value...]: run a topic's installer as a Linux bash user
+  local topic="$1"; shift
+  sandbox DOTFILES_OS=linux DOTFILES_SHELL=bash "$@" -- bash "$root/$topic/install.sh" >/dev/null 2>&1
+}
+
+# --- bash/install.sh -------------------------------------------------------------
+sandbox_new; seed_answers
+install bash
+check "bash: one block in ~/.bashrc"          1 "$(count "$T_HOME/.bashrc" "$BEGIN_BASH")"
+check "bash: it sources bash/bashrc.sh"       1 "$(count "$T_HOME/.bashrc" 'bash/bashrc.sh')"
+check "bash: ~/.bashrc.local is created"      yes "$([[ -f "$T_HOME/.bashrc.local" ]] && echo yes || echo no)"
+check "bash: a login file loads ~/.bashrc"    1 "$(count "$T_HOME/.bash_profile" "$BEGIN_LOGIN")"
+check "bash: no zoxide cd unless chosen"      0 "$(count "$T_HOME/.bashrc" ZOXIDE_CMD_OVERRIDE)"
+install bash
+check "bash: a re-run keeps one block"        1 "$(count "$T_HOME/.bashrc" "$BEGIN_BASH")"
+check "bash: and one login block"             1 "$(count "$T_HOME/.bash_profile" "$BEGIN_LOGIN")"
+
+sandbox_new; seed_answers ZOXIDE_CD=1
+install bash
+check "bash: zoxide cd is written when chosen" 1 "$(count "$T_HOME/.bashrc" 'ZOXIDE_CMD_OVERRIDE=cd')"
+
+sandbox_new; seed_answers
+printf '[ -f ~/.bashrc ] && . ~/.bashrc\n' > "$T_HOME/.profile"   # as Debian, Ubuntu and Fedora ship
+install bash
+check "bash: leaves a login file that already loads ~/.bashrc" "no|0" \
+  "$([[ -e "$T_HOME/.bash_profile" ]] && echo yes || echo no)|$(count "$T_HOME/.profile" "$BEGIN_LOGIN")"
+
+sandbox_new; seed_answers
+mkdir "$T_HOME/stow"; echo "# mine" > "$T_HOME/stow/bashrc"; ln -s "$T_HOME/stow/bashrc" "$T_HOME/.bashrc"
+install bash
+check "bash: never writes through a symlinked ~/.bashrc" "# mine" "$(cat "$T_HOME/stow/bashrc")"
+
+# --- zsh/install.sh ----------------------------------------------------------------
+sandbox_new; seed_answers
+install zsh DOTFILES_SHELL=zsh
+check "zsh: ~/.zprofile gets mise shims"      1 "$(count "$T_HOME/.zprofile" 'mise activate zsh --shims')"
+check "zsh: oh-my-zsh off is recorded"        "DOTFILES_OHMYZSH=0" "$(grep OHMYZSH "$T_HOME/.config/dotfiles/ohmyzsh.zsh")"
+install zsh DOTFILES_SHELL=zsh
+check "zsh: a re-run keeps one block"         1 "$(count "$T_HOME/.zprofile" '# >>> dotfiles (zsh login) >>>')"
+
+sandbox_new; seed_answers OHMYZSH=1 "ZSH_PLUGINS=git fzf docker zoxide"
+mkdir "$T_HOME/.oh-my-zsh"   # already installed, so nothing is downloaded
+install zsh DOTFILES_SHELL=zsh
+check "zsh: plugins skip what integrations.sh sets up" "plugins=(git docker)" "$(grep '^plugins=' "$T_HOME/.config/dotfiles/ohmyzsh.zsh")"
+
+sandbox_new; seed_answers
+install zsh DOTFILES_SHELL=zsh SKIP_ZSH=1
+check "zsh: SKIP_ZSH writes nothing"          no "$([[ -e "$T_HOME/.zprofile" ]] && echo yes || echo no)"
+
+# --- bin/dot: which topics run -------------------------------------------------------
+# A fake ~/.dotfiles: the real bin/dot and script/, with every topic's installer replaced by one
+# that only says its name. What is left to check is the order and the gating.
+topics_run() { # topics_run <os> <shell>
+  sandbox_new
+  local d="$T_HOME/.dotfiles" t
+  mkdir -p "$d/bin" "$d/script"
+  cp "$root/bin/dot" "$d/bin/dot"; cp -R "$root/script/." "$d/script/"
+  printf '#!/bin/sh\necho "ran ask"\n' > "$d/script/ask"
+  for t in homebrew docker mise ruby fonts apps neovim zsh bash starship claude; do
+    mkdir -p "$d/$t"; printf '#!/bin/sh\necho "ran %s"\n' "$t" > "$d/$t/install.sh"
+  done
+  sandbox DOTFILES_OS="$1" DOTFILES_SHELL="$2" -- sh "$d/bin/dot" 2>&1 | sed -n 's/^ran //p' | tr '\n' ' '
+}
+check "bin/dot: macOS with zsh"   "ask homebrew docker mise ruby fonts apps neovim zsh starship claude " "$(topics_run macos zsh)"
+check "bin/dot: macOS with bash"  "ask homebrew docker mise ruby fonts apps neovim bash starship claude " "$(topics_run macos bash)"
+check "bin/dot: Linux with bash"  "ask homebrew mise ruby neovim bash starship claude " "$(topics_run linux bash)"
+check "bin/dot: Linux with zsh"   "ask homebrew mise ruby neovim zsh starship claude " "$(topics_run linux zsh)"
+check "bin/dot: other OS runs nothing"  "" "$(topics_run other bash)"
+
+# --- script/bootstrap --dry-run: which dotfiles it would link ----------------------------
+would_link() { sandbox_new; sandbox DOTFILES_OS=linux DOTFILES_SHELL="$1" -- "$root/script/bootstrap" --dry-run 2>&1; }
+check "bootstrap: a zsh user gets ~/.zshrc"       yes "$(would_link zsh | grep -q '~/.zshrc (new)' && echo yes || echo no)"
+check "bootstrap: a bash user does not"           no  "$(would_link bash | grep -q '~/.zshrc' && echo yes || echo no)"
+check "bootstrap: a bash user still gets ~/.gitconfig" yes "$(would_link bash | grep -q '~/.gitconfig (new)' && echo yes || echo no)"
+finish

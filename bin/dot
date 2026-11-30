@@ -5,29 +5,51 @@
 # `dot` handles installation, updates, things like that. Run it periodically
 # to make sure you're on the latest and greatest.
 export DOTHOME=$HOME/.dotfiles
+DOTFILES_ROOT=$DOTHOME
+. "$DOTHOME/script/lib/env.sh"
 
-DISTRO=$(uname)
-case $DISTRO in
-  'Linux')
-    sudo apt-get update
-    sudo apt-get -y -q upgrade
-    ;;
-  'Darwin')
-    # Set OS X defaults
-    sh $DOTHOME/osx/set-defaults.sh
-    # Install/upgrade nodes
-    sh $DOTHOME/node/install.sh 2>&1
+# run_topic <topic> <heading>: run a topic's installer, unless script/topics says it does not
+# apply to this OS and shell.
+run_topic() {
+  topic_applies "$1" || return 0
+  echo "$2"
+  bash "$DOTHOME/$1/install.sh" 2>&1
+}
+
+case $(dotfiles_os) in
+  macos|linux)
+    # Ask every question up front (languages, tools, fonts, apps, Neovim, oh-my-zsh and its plugins)
+    # so the slow steps below run unattended. Installs Xcode CLT (macOS), Homebrew and
+    # mise first, because answers are validated against them. On Linux, Homebrew
+    # (Linuxbrew) does the job of the system package manager, which this never touches.
+    bash $DOTHOME/script/ask
+    # script/ask may have just installed Homebrew in its own process, so this
+    # shell's PATH does not have it yet. Put it there for the steps below.
+    . "$DOTHOME/script/lib/brew-env.sh"
+    load_brew || true
     # Install/upgrade homebrew packages
     echo "Homebrew update"
-    sh $DOTHOME/homebrew/install.sh 2>&1
-    echo "Docker update"
-    sh $DOTHOME/docker/install.sh 2>&1
-    # Install/upgrade rubies
-    echo "Ruby update"
-    sh $DOTHOME/ruby/install.sh 2>&1
-    # Symlink databases
-    echo "Database(s) update"
-    sh $DOTHOME/databases/install.sh 2>&1
+    bash $DOTHOME/homebrew/install.sh 2>&1
+    # Docker through Colima (macOS only; on Linux the engine runs natively)
+    run_topic docker "Docker update (Colima + CLI; not Docker Desktop)"
+    # Languages (ruby, node, ...) and CLI tools via mise
+    echo "mise update"
+    bash $DOTHOME/mise/install.sh 2>&1
+    # Private Ruby gems (aios-claude, from Gemfury; needs BUNDLE_GEM__FURY__IO)
+    echo "Ruby gems update"
+    bash $DOTHOME/ruby/install.sh 2>&1
+    # Nerd Fonts and desktop apps are Homebrew casks, so macOS only
+    run_topic fonts "Fonts update"
+    run_topic apps "Applications update"
+    echo "Neovim update"
+    bash $DOTHOME/neovim/install.sh 2>&1
+    # Set up the shell you actually use (your login shell); script/topics picks which of these runs.
+    run_topic zsh "oh-my-zsh update"
+    run_topic bash "bash setup"
+    echo "starship update"
+    bash $DOTHOME/starship/install.sh 2>&1
+    # Claude Code status line (only if Claude Code is in use; never overwrites)
+    bash $DOTHOME/claude/install.sh 2>&1
     ;;
   *)
     echo "Good luck with that"

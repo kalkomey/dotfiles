@@ -1,0 +1,11 @@
+#!/bin/sh
+#
+# clippaste: print the system clipboard (macOS or Linux).
+# Uses pbpaste on macOS, and wl-paste, xclip or xsel on Linux, whichever is installed.
+if command -v pbpaste >/dev/null 2>&1; then exec pbpaste
+elif command -v wl-paste >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ]; then exec wl-paste
+elif command -v xclip >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then exec xclip -selection clipboard -o
+elif command -v xsel >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then exec xsel --clipboard --output
+fi
+echo "clippaste: no clipboard tool found (pbpaste, wl-paste, xclip or xsel)" >&2
+exit 1

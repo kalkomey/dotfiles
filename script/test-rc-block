@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+#
+# Tests for rc_block (script/lib/common.sh) against a throwaway $HOME. Exits non-zero on the
+# first failure. Run: script/test-rc-block
+
+set -uo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/testing.sh"
+DOTFILES_ROOT="$TEST_ROOT" . "$TEST_ROOT/script/lib/common.sh"
+
+HOME="$TEST_TMP/home"; mkdir -p "$HOME"; export HOME
+count() { grep -cF -- "$2" "$1" || true; }
+BEGIN='# >>> dotfiles (t) >>>'
+
+# Appends to a file that does not exist yet.
+rc_block "$HOME/new" t "one" >/dev/null
+check_ok "creates a missing file with the block" test "$(cat "$HOME/new")" = "$BEGIN
+one
+# <<< dotfiles (t) <<<"
+
+# Replaces in place, keeping what surrounds the block.
+printf 'before\n' > "$HOME/rc"
+rc_block "$HOME/rc" t "one" >/dev/null
+printf 'after\n' >> "$HOME/rc"
+rc_block "$HOME/rc" t "two" >/dev/null
+check_ok "replaces the block" grep -qx two "$HOME/rc"
+check_ok "drops the old body" test "$(count "$HOME/rc" one)" = 0
+check_ok "keeps the text before" grep -qx before "$HOME/rc"
+check_ok "keeps the text after" grep -qx after "$HOME/rc"
+
+# Re-running with the same body changes nothing.
+cp "$HOME/rc" "$HOME/rc.1"
+rc_block "$HOME/rc" t "two" >/dev/null
+check_ok "idempotent" cmp -s "$HOME/rc" "$HOME/rc.1"
+check_ok "one block only" test "$(count "$HOME/rc" "$BEGIN")" = 1
+
+# A last line without a newline stays intact.
+printf 'no newline' > "$HOME/nl"
+rc_block "$HOME/nl" t "x" >/dev/null
+check_ok "keeps an unterminated last line" grep -qx 'no newline' "$HOME/nl"
+
+# Blocks with different names do not touch each other.
+rc_block "$HOME/rc" other "y" >/dev/null
+check_ok "separate names coexist" test "$(count "$HOME/rc" "dotfiles (")" = 4
+
+# Never writes through a symlink; prints the block to stderr instead.
+printf 'target\n' > "$HOME/target"; ln -s "$HOME/target" "$HOME/link"
+err="$(rc_block "$HOME/link" t "z" 2>&1 >/dev/null)"
+check_ok "leaves a symlink target alone" test "$(cat "$HOME/target")" = target
+check_ok "prints the snippet for a symlink" grep -qF "$BEGIN" <<<"$err"
+check_ok "symlink returns 0" rc_block "$HOME/link" t "z" 2>/dev/null
+
+# A dry run writes nothing.
+DRY_RUN=1 rc_block "$HOME/dry" t "d" >/dev/null
+check_ok "dry run creates no file" test ! -e "$HOME/dry"
+
+finish

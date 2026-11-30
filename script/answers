@@ -1,0 +1,16 @@
+# The install answers: <name> <default> <kind> <topic> <off>. "-" means empty or none.
+#   default  what an unanswered question is saved as ("-" = empty)
+#   kind     list = stored as "none" when empty, empty in memory; flag and text = stored as is
+#   topic    the topic (script/topics) the answer belongs to; "-" = applies everywhere
+#   off      the value it takes when that topic does not apply on this OS and shell ("-" = empty)
+# The order is the order script/ask --dry-run prints them. Read by script/lib/answers.sh.
+MISE_LANGUAGES  -     text  -      -
+MISE_TOOLS      -     text  -      -
+FONTS           none  list  fonts  none
+APPS            none  list  apps   none
+NEOVIM          0     flag  -      -
+STARSHIP        0     flag  -      -
+OHMYZSH         1     flag  zsh    0
+ZSH_PLUGINS     none  list  zsh    none
+ZOXIDE_CD       0     flag  -      -
+ZSH_TYPING      0     flag  zsh    0

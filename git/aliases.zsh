@@ -3,11 +3,7 @@
 
 git() {
   [ -f "$HOME/.hitch_export_authors" ] && . "$HOME/.hitch_export_authors"
-  if command -v hub >/dev/null; then
-    command hub "$@"
-  else
-    command git "$@"
-  fi
+  command git "$@"
 }
 
 # Show git commit authorship totals. Options are forwarded to git log
@@ -191,7 +187,7 @@ merge() {
   common_dir=$(builtin cd "$(git rev-parse --git-common-dir)" && pwd -P)
   if [ "${git_dir}" != "${common_dir}" ]; then
     worktree_root=$(git rev-parse --show-toplevel)
-    builtin cd "${worktree_root:h}" || return
+    builtin cd "$(dirname "${worktree_root}")" || return
     if git -C "${common_dir}" worktree remove "${worktree_root}"; then
       echo "Removed worktree ${worktree_root}"
     else

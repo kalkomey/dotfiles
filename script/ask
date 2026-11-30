@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+#
+# Ask every install question up front, so the slow installers that follow run
+# unattended. Installs the prerequisites first (Xcode CLT on macOS, Homebrew, mise) because
+# answers are validated against them, then asks about:
+#
+#   mise/    languages and CLI tools, and whether zoxide replaces cd (any shell)
+#   fonts/   Nerd Fonts (macOS only: Homebrew casks)
+#   apps/    desktop applications (macOS only: Homebrew casks)
+#   neovim/  Neovim + LazyVim (opt-in)
+#   starship/ the starship prompt (opt-in)
+#   zsh/     shell setup, if your login shell is zsh (oh-my-zsh, starship, both or neither), oh-my-zsh plugins, typing helpers
+#
+# Answers (declared in script/answers) are saved to ~/.config/dotfiles/install-choices and
+# reused silently on later runs. Each topic's install.sh reads them.
+#
+# Usage: script/ask [--dry-run]
+#
+#   --dry-run, -n   Ask the questions, print the resulting choices, and stop.
+#                   Nothing is installed (not even Xcode CLT, Homebrew or mise;
+#                   without them the font list and name/version checks are limited)
+#                   and nothing is saved. Also DRY_RUN=1.
+#
+# Overrides (env vars; these skip the matching question):
+#   MISE_LANGUAGES="ruby@4.0.6 node@lts"   languages to install globally
+#   MISE_TOOLS="jq ripgrep ..."            CLI tools to install globally
+#   FONTS="fira-code dejavu-sans-mono"     Nerd Fonts ("none" for no fonts)
+#   APPS="obsidian zed"                    desktop apps, by Homebrew cask name ("none" for no apps)
+#   NEOVIM=1|0                             Neovim + LazyVim (default: ask, then no)
+#   STARSHIP=1|0                           starship prompt (default: ask, then no)
+#   OHMYZSH=1|0                            install oh-my-zsh, used only for its theme (see ask_shell in zsh/ask.sh)
+#   ZSH_PLUGINS="git gh ..."               oh-my-zsh plugins ("none" for the theme only)
+#   ZSH_TYPING=1|0                         zsh-autosuggestions and zsh-syntax-highlighting (default: ask, then no)
+#   ZOXIDE_CD=1|0                          replace cd with zoxide via ~/.zshenv or ~/.bashrc (default: ask, then no; zsh users with SKIP_ZSH are not asked)
+#   SKIP_ZSH=1                             skip the oh-my-zsh question and install
+#   SKIP_BREW_DEPS=1                       (mise/install.sh) skip build-library install
+#   RECONFIGURE=1                          ignore saved answers and ask again
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+. "$ROOT/script/lib/common.sh"
+for topic in mise fonts apps neovim zsh starship; do . "$ROOT/$topic/ask.sh"; done
+
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run|-n) DRY_RUN=1 ;;
+    -h|--help)    sed -n '2,/^set -/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+    *) echo "usage: $0 [--dry-run]" >&2; exit 2 ;;
+  esac
+done
+
+# One row per answer (script/answers), skipping topics that do not apply. A topic's ask.sh can
+# define <NAME>_note, which prints what to show after the value.
+print_plan() {
+  normalize_answers
+  derive_answers
+  local name kind value note
+  echo
+  say "Dry run: nothing was installed or saved. Choices:"
+  while read -r name kind; do
+    value="${!name}"
+    [[ -n "$value" || "$kind" != list ]] || value=none
+    note=""
+    ! declare -F "${name}_note" >/dev/null || note="$("${name}_note")"
+    printf '  %-15s %s%s\n' "$name" "$value" "$note"
+  done < <(plan_rows)
+  if [[ -n "${SKIP_ZSH:-}" ]]; then
+    printf '  %-15s %s\n' "SHELL SETUP" "(skipped: SKIP_ZSH)"
+  fi
+  if (( ${#DERIVED[@]} )); then
+    echo
+    echo "  Added automatically at install time:"
+    for f in "${DERIVED[@]}"; do echo "    + $f"; done
+  fi
+  if (( ${#DRY_NOTES[@]} )); then
+    echo
+    for f in "${DRY_NOTES[@]}"; do warn "$f"; done
+  fi
+}
+
+# The answers to show: every row whose topic applies (and is not turned off by SKIP_ZSH).
+plan_rows() {
+  local name default kind topic off
+  while read -r name default kind topic off; do
+    case "$name" in ''|'#'*) continue ;; esac
+    [[ "$topic" == - ]] || topic_applies "$topic" || continue
+    [[ "$topic" != zsh || -z "${SKIP_ZSH:-}" ]] || continue
+    echo "$name $kind"
+  done < "$ANSWERS_TABLE"
+}
+
+require_supported_os
+ensure_prereqs
+load_saved_answers ask
+if [[ -n "$SAVED_VARS" ]] && ! dry; then
+  say "Using your saved answers from $CHOICES_FILE (questions you already answered are skipped)."
+  say "To be asked again: RECONFIGURE=1, or delete that file."
+fi
+
+ask_mise
+ask_zoxide_cd
+# What applies where is in script/topics; the answers of topics that do not apply are set from
+# script/answers.
+set_unapplied_answers
+if topic_applies fonts; then ask_fonts; fi
+if topic_applies apps; then ask_apps; fi
+ask_neovim
+if topic_applies zsh; then
+  ask_shell
+  ask_zsh
+fi
+ask_starship
+ask_zsh_typing
+
+if dry; then
+  print_plan
+else
+  save_answers
+  normalize_answers
+  [[ -n "$SAVED_VARS" ]] || say "Answers saved to $CHOICES_FILE"
+fi
