@@ -29,6 +29,7 @@ one file per decision, numbered in the order they were made.
 | [0018](0018-default-gems-installed-with-each-ruby.md) | Public default gems with every Ruby; private gems from a separate installer | Accepted |
 | [0019](0019-tool-integrations-do-not-depend-on-oh-my-zsh.md) | Tool integrations do not depend on oh-my-zsh; oh-my-zsh is theme-only | Accepted |
 | [0020](0020-linux-support-through-homebrew.md) | Linux support through Homebrew, without the system package manager | Accepted |
+| [0021](0021-databases-run-in-docker-compose.md) | Databases and services run in docker-compose, not on the machine | Accepted |
 
 ## Adding one
 

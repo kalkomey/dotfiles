@@ -1,6 +1,6 @@
 # 0006. The Brewfile holds only what mise should not manage
 
-- Status: Accepted
+- Status: Accepted (the MySQL, PostgreSQL, memcached and redis packages were dropped by [0021](0021-databases-run-in-docker-compose.md))
 - Date: 2026-10-14
 
 ## Context

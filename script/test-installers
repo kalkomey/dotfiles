@@ -66,15 +66,15 @@ topics_run() { # topics_run <os> <shell>
   mkdir -p "$d/bin" "$d/script"
   cp "$root/bin/dot" "$d/bin/dot"; cp -R "$root/script/." "$d/script/"
   printf '#!/bin/sh\necho "ran ask"\n' > "$d/script/ask"
-  for t in homebrew docker mise ruby fonts apps neovim zsh bash starship claude databases; do
+  for t in homebrew docker mise ruby fonts apps neovim zsh bash starship claude; do
     mkdir -p "$d/$t"; printf '#!/bin/sh\necho "ran %s"\n' "$t" > "$d/$t/install.sh"
   done
   sandbox DOTFILES_OS="$1" DOTFILES_SHELL="$2" -- sh "$d/bin/dot" 2>&1 | sed -n 's/^ran //p' | tr '\n' ' '
 }
-check "bin/dot: macOS with zsh"   "ask homebrew docker mise ruby fonts apps neovim zsh starship claude databases " "$(topics_run macos zsh)"
-check "bin/dot: macOS with bash"  "ask homebrew docker mise ruby fonts apps neovim bash starship claude databases " "$(topics_run macos bash)"
-check "bin/dot: Linux with bash"  "ask homebrew mise ruby neovim bash starship claude databases " "$(topics_run linux bash)"
-check "bin/dot: Linux with zsh"   "ask homebrew mise ruby neovim zsh starship claude databases " "$(topics_run linux zsh)"
+check "bin/dot: macOS with zsh"   "ask homebrew docker mise ruby fonts apps neovim zsh starship claude " "$(topics_run macos zsh)"
+check "bin/dot: macOS with bash"  "ask homebrew docker mise ruby fonts apps neovim bash starship claude " "$(topics_run macos bash)"
+check "bin/dot: Linux with bash"  "ask homebrew mise ruby neovim bash starship claude " "$(topics_run linux bash)"
+check "bin/dot: Linux with zsh"   "ask homebrew mise ruby neovim zsh starship claude " "$(topics_run linux zsh)"
 check "bin/dot: other OS runs nothing"  "" "$(topics_run other bash)"
 
 # --- script/bootstrap --dry-run: which dotfiles it would link ----------------------------
