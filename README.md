@@ -174,7 +174,8 @@ mise-managed ruby and node as your interactive terminal. Re-running the installe
 rewrites the block; delete it to undo it.
 
 Answers are saved in `~/.config/dotfiles/install-choices` and reused on later
-runs. To be asked again, run `RECONFIGURE=1 bin/dot`. Anything can also be
+runs. The answers (their defaults, and which topic owns each) are listed once in `script/answers`. To be asked
+again, run `RECONFIGURE=1 bin/dot`. Anything can also be
 set non-interactively, e.g. `MISE_LANGUAGES="ruby@4.0.6 node@lts" bin/dot`.
 To preview without installing anything, run `script/ask --dry-run`: it asks
 the questions, prints your choices, and stops (nothing is installed or saved).

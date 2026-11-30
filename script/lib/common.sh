@@ -77,60 +77,8 @@ linux_missing_prereqs() {
 }
 
 # --- Saved answers -----------------------------------------------------------
-# Answers live outside the repo so personal choices are never committed.
-CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles"
-CHOICES_FILE="$CONFIG_DIR/install-choices"
-ANSWER_VARS="MISE_LANGUAGES MISE_TOOLS OHMYZSH ZSH_PLUGINS ZOXIDE_CD ZSH_TYPING NEOVIM STARSHIP FONTS APPS"
-SAVED_VARS=""
-
-# load_saved_answers [install]
-# Fills any answer variable that is not already set (env overrides win) from the
-# saved file. `ask` honors RECONFIGURE=1 (ignore saved answers); the installers
-# pass "install" and always trust what `ask` saved.
-load_saved_answers() {
-  local v line
-  [[ -r "$CHOICES_FILE" ]] || return 0
-  [[ "${1:-}" == install || -z "${RECONFIGURE:-}" ]] || return 0
-  for v in $ANSWER_VARS; do
-    [[ -z "${!v:-}" ]] || continue
-    line="$(grep "^$v=" "$CHOICES_FILE" || true)"
-    if [[ -n "$line" ]]; then
-      printf -v "$v" '%s' "${line#*=}"
-      SAVED_VARS="$SAVED_VARS $v"
-    fi
-  done
-}
-
-# FONTS and APPS are "none", not empty, when nothing was chosen (empty means "unanswered").
-save_answers() {
-  mkdir -p "$CONFIG_DIR"
-  {
-    echo "MISE_LANGUAGES=$MISE_LANGUAGES"
-    echo "MISE_TOOLS=$MISE_TOOLS"
-    echo "OHMYZSH=${OHMYZSH:-1}"
-    echo "ZSH_PLUGINS=${ZSH_PLUGINS:-none}"
-    echo "ZOXIDE_CD=${ZOXIDE_CD:-0}"
-    echo "ZSH_TYPING=${ZSH_TYPING:-0}"
-    echo "NEOVIM=$NEOVIM"
-    echo "STARSHIP=${STARSHIP:-0}"
-    echo "FONTS=${FONTS:-none}"
-    echo "APPS=${APPS:-none}"
-  } > "$CHOICES_FILE"
-}
-
-normalize_answers() {
-  OHMYZSH="${OHMYZSH:-1}"
-  ZSH_PLUGINS="${ZSH_PLUGINS:-none}"
-  [[ "$ZSH_PLUGINS" != none ]] || ZSH_PLUGINS=""
-  ZOXIDE_CD="${ZOXIDE_CD:-0}"
-  ZSH_TYPING="${ZSH_TYPING:-0}"
-  NEOVIM="${NEOVIM:-0}"
-  STARSHIP="${STARSHIP:-0}"
-  FONTS="${FONTS:-none}"
-  [[ "$FONTS" != none ]] || FONTS=""
-  APPS="${APPS:-none}"
-  [[ "$APPS" != none ]] || APPS=""
-}
+# Declared in script/answers; loaded, saved and normalized by script/lib/answers.sh.
+. "$DOTFILES_ROOT/script/lib/answers.sh"
 
 # Things implied by the answers rather than asked. Each addition is recorded in
 # DERIVED so `script/ask --dry-run` can show it.

@@ -113,3 +113,18 @@ ask_shell_extras() {
   fi
   return 0
 }
+
+# What script/ask --dry-run shows after each zsh-owned answer.
+ZSH_PLUGINS_note() {
+  if [[ "$OHMYZSH" == 0 ]]; then echo "  (oh-my-zsh is off)"
+  elif [[ -z "$ZSH_PLUGINS" ]]; then echo "  (theme only)"
+  fi
+}
+ZOXIDE_CD_note() {
+  [[ "$ZOXIDE_CD" == 1 ]] || return 0
+  echo "  (adds ZOXIDE_CMD_OVERRIDE=cd to $(uses_zsh && echo ~/.zshenv || echo ~/.bashrc))"
+}
+ZSH_TYPING_note() {
+  [[ "$ZSH_TYPING" == 1 ]] || return 0
+  echo "  (installs zsh-autosuggestions and zsh-syntax-highlighting with Homebrew)"
+}

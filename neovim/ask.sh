@@ -17,3 +17,11 @@ ask_neovim() {
   fi
   return 0
 }
+
+# What script/ask --dry-run shows after NEOVIM.
+NEOVIM_note() {
+  [[ "$NEOVIM" == 1 ]] || return 0
+  local exists=""
+  [[ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/nvim" ]] || exists=", which exists and is left alone"
+  echo "  (installs neovim, fd, lazygit; LazyVim starter -> ~/.config/nvim$exists)"
+}

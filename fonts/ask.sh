@@ -44,3 +44,10 @@ ask_fonts() {
   [[ "$FONTS" == none ]] && FONTS=""
   return 0
 }
+
+# What script/ask --dry-run shows after FONTS: the Homebrew casks behind the chosen names.
+FONTS_note() {
+  local f casks=""
+  for f in $FONTS; do casks="$casks font-$f-nerd-font"; done
+  [[ -z "$casks" ]] || echo "  (casks:$casks)"
+}

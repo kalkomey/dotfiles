@@ -15,3 +15,9 @@ ask_starship() {
   fi
   return 0
 }
+
+# What script/ask --dry-run shows after STARSHIP.
+STARSHIP_note() {
+  [[ "$STARSHIP" == 1 ]] || return 0
+  echo "  (installs starship with mise; starter ~/.config/starship.toml only if you have none)"
+}

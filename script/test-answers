@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Checks script/lib/answers.sh against a temp config dir. Run: script/test-answers
+set -u
+root="$(cd "$(dirname "$0")/.." && pwd)"
+fail=0
+check() { if [[ "$2" == "$3" ]]; then echo "ok   $1"; else echo "FAIL $1 (wanted '$2', got '$3')"; fail=1; fi; }
+# run <env...> -- <snippet>: a fresh bash with a temp config dir, OS faked as macOS or Linux.
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+run() { # run <uname> <snippet>
+  printf '#!/bin/sh\n[ "$1" = -s ] && echo %s\n' "$1" > "$tmp/uname"; chmod +x "$tmp/uname"
+  env -i HOME="$tmp" PATH="$tmp:$PATH" XDG_CONFIG_HOME="$tmp/cfg" ${EXTRA:-} \
+    bash -c ". '$root/script/lib/common.sh'; $2"
+}
+unset EXTRA
+
+check "defaults when nothing is answered" "1|0|0|none||" "$(run Darwin 'normalize_answers; echo "$OHMYZSH|$NEOVIM|$ZSH_TYPING|${FONTS:-none}|$APPS|$ZSH_PLUGINS"')"
+check "a list's none is empty in memory"   "" "$(run Darwin 'FONTS=none; normalize_answers; echo "$FONTS"')"
+check "an empty list is saved as none"     "FONTS=none" "$(run Darwin 'MISE_LANGUAGES=a; MISE_TOOLS=b; save_answers; grep ^FONTS= "$CHOICES_FILE"')"
+check "round trip"  "ruby|jq|1|zed" "$(run Darwin 'MISE_LANGUAGES=ruby; MISE_TOOLS=jq; NEOVIM=1; APPS=zed; save_answers; unset MISE_LANGUAGES MISE_TOOLS NEOVIM APPS; load_saved_answers ask; echo "$MISE_LANGUAGES|$MISE_TOOLS|$NEOVIM|$APPS"')"
+check "env override beats the saved file"  "0" "$(run Darwin 'MISE_LANGUAGES=a; MISE_TOOLS=b; NEOVIM=1; save_answers; NEOVIM=0; load_saved_answers ask; echo "$NEOVIM"')"
+check "RECONFIGURE ignores saved answers"  "" "$(EXTRA=RECONFIGURE=1 run Darwin 'MISE_LANGUAGES=a; MISE_TOOLS=b; NEOVIM=1; save_answers; unset NEOVIM; load_saved_answers ask; echo "${NEOVIM:-}"')"
+check "installers trust saved answers despite RECONFIGURE" "1" "$(EXTRA=RECONFIGURE=1 run Darwin 'MISE_LANGUAGES=a; MISE_TOOLS=b; NEOVIM=1; save_answers; unset NEOVIM; load_saved_answers install; echo "${NEOVIM:-}"')"
+check "an old saved file still loads" "x|1" "$(mkdir -p "$tmp/cfg/dotfiles"; printf 'MISE_LANGUAGES=x\nMISE_TOOLS=y\nOHMYZSH=1\nZSH_PLUGINS=none\nZOXIDE_CD=0\nZSH_TYPING=0\nNEOVIM=0\nSTARSHIP=0\nFONTS=none\nAPPS=none\n' > "$tmp/cfg/dotfiles/install-choices"; run Darwin 'load_saved_answers ask; echo "$MISE_LANGUAGES|$OHMYZSH"')"
+rm -rf "$tmp/cfg"
+check "macOS fonts are kept for a zsh user" "fira" "$(EXTRA='DOTFILES_SHELL=zsh' run Darwin 'FONTS=fira; OHMYZSH=1; set_unapplied_answers; echo "$FONTS"')"
+check "Linux turns fonts and apps off"      "none|none" "$(EXTRA='DOTFILES_SHELL=bash' run Linux 'FONTS=fira; APPS=zed; set_unapplied_answers; echo "$FONTS|$APPS"')"
+check "a bash user has no oh-my-zsh"        "0|none|0" "$(EXTRA='DOTFILES_SHELL=bash' run Darwin 'OHMYZSH=1; ZSH_PLUGINS=git; ZSH_TYPING=1; set_unapplied_answers; echo "$OHMYZSH|$ZSH_PLUGINS|$ZSH_TYPING"')"
+check "answers without a topic are left alone" "1" "$(EXTRA='DOTFILES_SHELL=bash' run Linux 'NEOVIM=1; ZOXIDE_CD=1; set_unapplied_answers; echo "$NEOVIM"')"
+exit $fail

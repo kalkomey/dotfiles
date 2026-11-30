@@ -11,8 +11,8 @@
 #   starship/ the starship prompt (opt-in)
 #   zsh/     shell setup, if your login shell is zsh (oh-my-zsh, starship, both or neither), oh-my-zsh plugins, zoxide cd, typing helpers
 #
-# Answers are saved to ~/.config/dotfiles/install-choices and reused silently on
-# later runs. Each topic's install.sh reads them.
+# Answers (declared in script/answers) are saved to ~/.config/dotfiles/install-choices and
+# reused silently on later runs. Each topic's install.sh reads them.
 #
 # Usage: script/ask [--dry-run]
 #
@@ -50,26 +50,23 @@ for arg in "$@"; do
   esac
 done
 
+# One row per answer (script/answers), skipping topics that do not apply. A topic's ask.sh can
+# define <NAME>_note, which prints what to show after the value.
 print_plan() {
   normalize_answers
   derive_answers
-  local casks="" f
-  for f in $FONTS; do casks="$casks font-$f-nerd-font"; done
+  local name kind value note
   echo
   say "Dry run: nothing was installed or saved. Choices:"
-  printf '  %-15s %s\n' "MISE_LANGUAGES" "$MISE_LANGUAGES"
-  printf '  %-15s %s\n' "MISE_TOOLS" "$MISE_TOOLS"
-  printf '  %-15s %s\n' "FONTS" "${FONTS:-none}${casks:+  (casks:$casks)}"
-  printf '  %-15s %s\n' "APPS" "${APPS:-none}"
-  printf '  %-15s %s\n' "NEOVIM""$NEOVIM$([[ "$NEOVIM" == 1 ]] && echo '  (installs neovim, fd, lazygit; LazyVim starter -> ~/.config/nvim'"$([[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/nvim" ]] && echo ', which exists and is left alone')"')')"
-  printf '  %-15s %s\n' "STARSHIP" "$STARSHIP$([[ "$STARSHIP" == 1 ]] && echo '  (installs starship with mise; starter ~/.config/starship.toml only if you have none)')"
+  while read -r name kind; do
+    value="${!name}"
+    [[ -n "$value" || "$kind" != list ]] || value=none
+    note=""
+    ! declare -F "${name}_note" >/dev/null || note="$("${name}_note")"
+    printf '  %-15s %s%s\n' "$name" "$value" "$note"
+  done < <(plan_rows)
   if [[ -n "${SKIP_ZSH:-}" ]]; then
     printf '  %-15s %s\n' "SHELL SETUP" "(skipped: SKIP_ZSH)"
-  else
-    printf '  %-15s %s\n' "OHMYZSH" "$OHMYZSH"
-    [[ "$OHMYZSH" == 0 ]] || printf '  %-15s %s\n' "ZSH_PLUGINS" "${ZSH_PLUGINS:-none  (theme only)}"
-    printf '  %-15s %s\n' "ZOXIDE_CD" "$ZOXIDE_CD$([[ "$ZOXIDE_CD" == 1 ]] && echo "  (adds ZOXIDE_CMD_OVERRIDE=cd to $(uses_zsh && echo ~/.zshenv || echo ~/.bashrc))")"
-    printf '  %-15s %s\n' "ZSH_TYPING" "$ZSH_TYPING$([[ "$ZSH_TYPING" == 1 ]] && echo '  (installs zsh-autosuggestions and zsh-syntax-highlighting with Homebrew)')"
   fi
   if (( ${#DERIVED[@]} )); then
     echo
@@ -82,6 +79,17 @@ print_plan() {
   fi
 }
 
+# The answers to show: every row whose topic applies (and is not turned off by SKIP_ZSH).
+plan_rows() {
+  local name default kind topic off
+  while read -r name default kind topic off; do
+    case "$name" in ''|'#'*) continue ;; esac
+    [[ "$topic" == - ]] || topic_applies "$topic" || continue
+    [[ "$topic" != zsh || -z "${SKIP_ZSH:-}" ]] || continue
+    echo "$name $kind"
+  done < "$ANSWERS_TABLE"
+}
+
 require_supported_os
 ensure_prereqs
 load_saved_answers ask
@@ -91,17 +99,15 @@ if [[ -n "$SAVED_VARS" ]] && ! dry; then
 fi
 
 ask_mise
-# Where each topic applies is in script/topics.
-if topic_applies fonts; then ask_fonts; else FONTS=none; fi
-if topic_applies apps; then ask_apps; else APPS=none; fi
+# What applies where is in script/topics; the answers of topics that do not apply are set from
+# script/answers.
+set_unapplied_answers
+if topic_applies fonts; then ask_fonts; fi
+if topic_applies apps; then ask_apps; fi
 ask_neovim
 if topic_applies zsh; then
   ask_shell
   ask_zsh
-else
-  # bash is your shell: no oh-my-zsh, plugins or zsh typing helpers.
-  # (The starship and zoxide questions still apply; bash/install.sh acts on them.)
-  OHMYZSH=0; ZSH_PLUGINS=none; ZSH_TYPING=0
 fi
 ask_starship
 ask_shell_extras

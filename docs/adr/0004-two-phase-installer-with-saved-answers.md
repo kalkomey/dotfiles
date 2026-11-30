@@ -63,3 +63,7 @@ The scripts stick to bash 3.2 features (parallel arrays instead of associative a
 - `script/install` (which runs every `install.sh` it finds) will now also run these topic installers; each works
   standalone, so that is harmless.
 - Constraints of bash 3.2 shape the code (parallel arrays, `eval` for array copies).
+
+## Update
+
+The answers are declared once in `script/answers` (name, default, list or flag, owning topic, value when that topic does not apply) and handled by `script/lib/answers.sh`, instead of being listed in several functions in `common.sh`. The decision above is unchanged, and so is the saved file's format.
