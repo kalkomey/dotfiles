@@ -12,7 +12,7 @@ ask_neovim() {
       [[ "$ans" =~ ^[Yy] ]] && NEOVIM=1
     fi
   fi
-  if [[ "$NEOVIM" == 1 && ( -z "${FONTS:-}" || "$FONTS" == none ) ]]; then
+  if is_macos && [[ "$NEOVIM" == 1 && ( -z "${FONTS:-}" || "$FONTS" == none ) ]]; then
     warn "LazyVim shows icons via a Nerd Font and you picked none; install one or use a terminal that bundles it."
   fi
   return 0

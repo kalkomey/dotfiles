@@ -4,7 +4,7 @@
 muxable_paths=(${SOURCE_DIR}/trm ${SOURCE_DIR}/itts ${SOURCE_DIR}/ke)
 aios_worktrees="${AIOS_WORKTREES:-${HOME}/aios/worktrees}"
 
-# `cdpath` (set in ~/.zshrc.local) expands muxable_paths as static search
+# `cdpath` (set in ~/.zshrc.local or ~/.bashrc.local) expands muxable_paths as static search
 # roots, so `cd slash` finds ~/src/ke/slash in one hop — cdpath can't express
 # "search under any ~/aios/worktrees/*/" since that needs a glob, not a fixed
 # root list. This overrides cd to check aios worktrees first — an exact
@@ -18,27 +18,26 @@ cd() {
   if [[ $# -eq 1 && -n "$target" && "$target" != -* && "$target" != /* \
         && "$target" != .* && "$target" != ~* ]]; then
     local aios_worktrees="${AIOS_WORKTREES:-${HOME}/aios/worktrees}"
-    local -a matches
+    local match
 
     if [[ -d "${aios_worktrees}/${target}" ]]; then
       builtin cd "${aios_worktrees}/${target}"
       return
     fi
 
-    matches=(${aios_worktrees}/*/${target}(/N))
-    if (( ${#matches} == 1 )); then
-      builtin cd "${matches[1]}"
-      return
-    elif (( ${#matches} > 1 )); then
-      builtin cd "$(ls -dt ${matches[@]} | head -1)"
+    # find (not a glob) so this works the same in zsh and bash, and an empty match is not an error.
+    # Newest-modified first, so if several projects have the leaf checked out, the newest wins.
+    match=$(find "${aios_worktrees}" -mindepth 2 -maxdepth 2 -type d -name "${target}" -exec ls -dt {} + 2>/dev/null | head -1)
+    if [[ -n "$match" ]]; then
+      builtin cd "$match"
       return
     fi
   fi
 
-  # With zoxide replacing cd (ZOXIDE_CMD_OVERRIDE=cd, see zsh/install.sh), this function
+  # With zoxide replacing cd (ZOXIDE_CMD_OVERRIDE=cd, see zsh/install.sh and bash/install.sh), this function
   # shadows the `cd` zoxide defines, since our aliases are sourced after it. Hand off to
   # zoxide's own function so `cd` keeps learning and jumping.
-  if [[ "${ZOXIDE_CMD_OVERRIDE:-}" == cd ]] && (( $+functions[__zoxide_z] )); then
+  if [[ "${ZOXIDE_CMD_OVERRIDE:-}" == cd ]] && typeset -f __zoxide_z >/dev/null 2>&1; then
     __zoxide_z "$@"
     return
   fi
@@ -73,14 +72,14 @@ mux() {
     name="$(basename "${target:-$PWD}" | sed -e 's/\./-/g')"
   fi
 
-  [ -n "$target" ] && { cd "$target" || return 1 }
+  [ -n "$target" ] && { cd "$target" || return 1; }
 
   mux_file="${PWD}/.mux"
   [ -f ${mux_file} ] || mux_file="${HOME}/.mux"
 
   if ! tmux has-session -t "=$name" &>/dev/null; then
     local cols="$(tput cols)"
-    tmux new-session -d -n code -s ${name} -x${cols-150} -y50 'zsh'
+    tmux new-session -d -n code -s ${name} -x${cols-150} -y50 "${SHELL:-zsh}"
     echo "Creating tmux session for ${name}"
     name="${name}" source "${mux_file}"
   fi

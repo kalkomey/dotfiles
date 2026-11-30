@@ -9,7 +9,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/kalkomey/dotfiles/master/setup.sh | bash -s -- --dry-run
 #
-# What it does: makes sure git is there (Xcode Command Line Tools), clones the
+# What it does: makes sure git is there (Xcode Command Line Tools on macOS), clones the
 # repo into ~/.dotfiles (or fast-forwards an existing clean checkout), then runs
 # script/bootstrap with your terminal as its input. That last part matters: when
 # this script arrives on a pipe, the questions would otherwise try to read from it.
@@ -33,16 +33,21 @@ main() {
   say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
   die()  { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
-  [[ "$(uname -s)" == "Darwin" ]] || die "This installer supports macOS only."
+  case "$(uname -s)" in
+    Darwin|Linux) ;;
+    *) die "This installer supports macOS and Linux only." ;;
+  esac
   [[ $EUID -ne 0 ]] || die "Do not run as root."
 
   # git comes with the Xcode Command Line Tools on a fresh Mac.
-  if ! xcode-select -p >/dev/null 2>&1; then
+  if [[ "$(uname -s)" == "Darwin" ]] && ! xcode-select -p >/dev/null 2>&1; then
     say "Installing Xcode Command Line Tools (a dialog will appear)..."
     xcode-select --install || true
     until xcode-select -p >/dev/null 2>&1; do sleep 5; done
   fi
-  command -v git >/dev/null 2>&1 || die "git is not available."
+  # On Linux we do not use your package manager: git, curl, a C compiler, make, file and
+  # procps (Homebrew's own requirements) must already be there.
+  command -v git >/dev/null 2>&1 || die "git is not available. On Linux, install it (and curl, build tools, file, procps) with your distribution's package manager first."
 
   if [[ -n "${DOTFILES_SKIP_UPDATE:-}" ]]; then
     [[ -e "$dir/script/bootstrap" ]] || die "DOTFILES_SKIP_UPDATE is set but $dir/script/bootstrap does not exist."

@@ -8,6 +8,7 @@
 
 set -euo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/script/lib/common.sh"
+uses_zsh || { say "Your shell is not zsh; skipping oh-my-zsh and zsh setup (see bash/install.sh)."; exit 0; }
 install_prelude
 
 if [[ -n "${SKIP_ZSH:-}" ]]; then
@@ -104,6 +105,10 @@ if [ -x /opt/homebrew/bin/brew ]; then
   eval \"\$(/opt/homebrew/bin/brew shellenv)\"
 elif [ -x /usr/local/bin/brew ]; then
   eval \"\$(/usr/local/bin/brew shellenv)\"
+elif [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+  eval \"\$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)\"
+elif [ -x \"\$HOME/.linuxbrew/bin/brew\" ]; then
+  eval \"\$(\"\$HOME/.linuxbrew/bin/brew\" shellenv)\"
 fi
 if command -v mise >/dev/null 2>&1; then
   eval \"\$(mise activate zsh --shims)\"

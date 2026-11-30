@@ -5,6 +5,7 @@
 
 set -euo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/script/lib/common.sh"
+is_linux && { say "Desktop apps are Homebrew casks, which Homebrew has only for macOS; skipping."; exit 0; }
 install_prelude
 
 if [[ -z "$APPS" ]]; then

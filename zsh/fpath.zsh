@@ -4,5 +4,7 @@ for topic_folder ($DOTHOME/*) if [ -d $topic_folder ]; then  fpath=($topic_folde
 fpath=(
   /opt/homebrew/share/zsh/site-functions
   /usr/local/share/zsh/site-functions
+  /home/linuxbrew/.linuxbrew/share/zsh/site-functions
+  $HOME/.linuxbrew/share/zsh/site-functions
   $fpath
 )

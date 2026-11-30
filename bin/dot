@@ -8,18 +8,15 @@ export DOTHOME=$HOME/.dotfiles
 
 DISTRO=$(uname)
 case $DISTRO in
-  'Linux')
-    sudo apt-get update
-    sudo apt-get -y -q upgrade
-    ;;
-  'Darwin')
+  'Darwin'|'Linux')
     # Ask every question up front (languages, tools, fonts, apps, Neovim, oh-my-zsh and its plugins)
-    # so the slow steps below run unattended. Installs Xcode CLT, Homebrew and
-    # mise first, because answers are validated against them.
+    # so the slow steps below run unattended. Installs Xcode CLT (macOS), Homebrew and
+    # mise first, because answers are validated against them. On Linux, Homebrew
+    # (Linuxbrew) does the job of the system package manager, which this never touches.
     bash $DOTHOME/script/ask
     # script/ask may have just installed Homebrew in its own process, so this
     # shell's PATH does not have it yet. Put it there for the steps below.
-    for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
       if [ -x "$brew_bin" ]; then
         eval "$("$brew_bin" shellenv)"
         break
@@ -28,22 +25,40 @@ case $DISTRO in
     # Install/upgrade homebrew packages
     echo "Homebrew update"
     bash $DOTHOME/homebrew/install.sh 2>&1
-    echo "Docker update (Colima + CLI; not Docker Desktop)"
-    bash $DOTHOME/docker/install.sh 2>&1
+    # Docker through Colima, for macOS only (on Linux the engine runs natively)
+    if [ "$DISTRO" = 'Darwin' ]; then
+      echo "Docker update (Colima + CLI; not Docker Desktop)"
+      bash $DOTHOME/docker/install.sh 2>&1
+    fi
     # Languages (ruby, node, ...) and CLI tools via mise
     echo "mise update"
     bash $DOTHOME/mise/install.sh 2>&1
     # Private Ruby gems (aios-claude, from Gemfury; needs BUNDLE_GEM__FURY__IO)
     echo "Ruby gems update"
     bash $DOTHOME/ruby/install.sh 2>&1
-    echo "Fonts update"
-    bash $DOTHOME/fonts/install.sh 2>&1
-    echo "Applications update"
-    bash $DOTHOME/apps/install.sh 2>&1
+    # Nerd Fonts and desktop apps are Homebrew casks, so macOS only
+    if [ "$DISTRO" = 'Darwin' ]; then
+      echo "Fonts update"
+      bash $DOTHOME/fonts/install.sh 2>&1
+      echo "Applications update"
+      bash $DOTHOME/apps/install.sh 2>&1
+    fi
     echo "Neovim update"
     bash $DOTHOME/neovim/install.sh 2>&1
-    echo "oh-my-zsh update"
-    bash $DOTHOME/zsh/install.sh 2>&1
+    # Set up the shell you actually use (your login shell), not whatever the OS ships.
+    # Anything but zsh or bash falls back to zsh on macOS and bash on Linux.
+    case "${DOTFILES_SHELL:-${SHELL:-}}" in
+      *zsh) USER_SHELL=zsh ;;
+      *bash) USER_SHELL=bash ;;
+      *) if [ "$DISTRO" = 'Darwin' ]; then USER_SHELL=zsh; else USER_SHELL=bash; fi ;;
+    esac
+    if [ "$USER_SHELL" = zsh ]; then
+      echo "oh-my-zsh update"
+      bash $DOTHOME/zsh/install.sh 2>&1
+    else
+      echo "bash setup"
+      bash $DOTHOME/bash/install.sh 2>&1
+    fi
     echo "starship update"
     bash $DOTHOME/starship/install.sh 2>&1
     # Claude Code status line (only if Claude Code is in use; never overwrites)

@@ -1,6 +1,7 @@
 # default apps
-(( ${+PAGER} )) || export PAGER='less'
-(( ${+EDITOR} )) || export EDITOR='vim'
+# (written to work in both zsh and bash; bash/bashrc.sh sources this file too)
+: "${PAGER:=less}"; export PAGER
+: "${EDITOR:=vim}"; export EDITOR
 
 export PSQL_EDITOR='vim -c"set syntax=sql"'
 

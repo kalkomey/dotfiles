@@ -10,7 +10,8 @@ Run this in Terminal:
 curl -fsSL https://raw.githubusercontent.com/kalkomey/dotfiles/master/setup.sh | bash
 ```
 
-It installs the Xcode Command Line Tools if needed, clones this repo into
+It works on macOS and on Linux (see [Linux](#linux) below). It installs the Xcode
+Command Line Tools if needed (macOS), clones this repo into
 `~/.dotfiles` (or fast-forwards an existing clean checkout), and runs
 `script/bootstrap`. To preview without changing anything, add `-s -- --dry-run`
 after `bash`. If you would rather read the script first:
@@ -186,6 +187,33 @@ runs containers), `docker compose` and `docker buildx` as CLI plugins, and
 lazydocker. **We do not use Docker Desktop or OrbStack**: at our size their licenses
 require a paid subscription, and the installer warns if either is installed. The installer starts Colima and registers it to start at
 login (`brew services`); check it with `colima status`.
+
+### Linux
+
+The installer also runs on Linux. Homebrew (Linuxbrew) installs everything, including
+`mise`; the installer never uses apt, dnf or any other system package
+manager. Before you run it, install Homebrew's own requirements yourself (for example
+`build-essential curl git file procps` on Debian and Ubuntu); the installer checks for
+them and says what is missing.
+
+#### Which shell gets set up
+
+The installer sets up **your login shell** (`$SHELL`), not whatever the OS ships, on macOS and
+Linux alike. zsh gets oh-my-zsh and `~/.zshrc`. bash (Linux by default, and Macs that never moved
+to zsh) gets one delimited block in `~/.bashrc` that loads `bash/bashrc.sh`, plus a block in
+`~/.bash_profile` so login shells (Terminal.app, ssh) read it. Both load the same aliases and
+functions (`git/`, `system/`, `tmux/`, ...); put personal settings in `~/.zshrc.local` or
+`~/.bashrc.local`. Any other shell falls back to zsh on macOS and bash on Linux. Override with
+`DOTFILES_SHELL=zsh|bash`. `script/bootstrap` links `~/.zshrc` only for zsh users.
+
+Not available on Linux, and skipped: Nerd Fonts and desktop apps (Homebrew casks
+exist only on macOS; use your system's font settings and package sources instead), and
+the Colima step in `docker/` (install Docker Engine for your distribution). tmux
+copy/paste and the `pubkey` alias use `bin/clipcopy`, which needs `wl-clipboard`,
+`xclip` or `xsel` on a desktop Linux (it simply does nothing over plain SSH). oh-my-zsh, its
+plugins and the typing helpers are zsh-only.
+
+See [ADR 0020](docs/adr/0020-linux-support-through-homebrew.md).
 
 ## custom install
 

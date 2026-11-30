@@ -16,9 +16,44 @@ DRY_RUN="${DRY_RUN:-0}"
 DRY_NOTES=()
 dry() { [[ "$DRY_RUN" == 1 ]]; }
 
-require_macos() {
-  [[ "$(uname -s)" == "Darwin" ]] || die "This script supports macOS only."
+is_macos() { [[ "$(uname -s)" == "Darwin" ]]; }
+is_linux() { [[ "$(uname -s)" == "Linux" ]]; }
+
+# Which shell to set up: your login shell ($SHELL), when it is zsh or bash. That follows what you
+# actually use (an old Mac, or one never moved to zsh, may still run bash; a Linux box may run
+# zsh) instead of guessing from the OS. Anything else falls back to the platform default
+# (zsh on macOS, bash on Linux). DOTFILES_SHELL=zsh|bash overrides. Not saved with the other
+# answers: it is read fresh each run, so switching shells and re-running follows you.
+user_shell() {
+  local s="${DOTFILES_SHELL:-${SHELL:-}}"
+  s="${s##*/}"
+  case "$s" in
+    zsh|bash) echo "$s" ;;
+    *) if is_macos; then echo zsh; else echo bash; fi ;;
+  esac
+}
+uses_zsh() { [[ "$(user_shell)" == zsh ]]; }
+uses_bash() { [[ "$(user_shell)" == bash ]]; }
+
+# macOS and Linux are supported. On Linux, Homebrew (Linuxbrew) still supplies every
+# package, and we never touch the system package manager (apt, dnf, ...).
+require_supported_os() {
+  is_macos || is_linux || die "This script supports macOS and Linux only."
   [[ $EUID -ne 0 ]] || die "Do not run as root."
+}
+
+# Where Homebrew can live: Apple Silicon, Intel Mac, then Linux (system-wide, then per-user).
+BREW_CANDIDATES=(/opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew")
+
+# Homebrew's own Linux requirements (https://docs.brew.sh/Homebrew-on-Linux). We do not
+# install these: that would mean using the system package manager. Prints what is missing.
+linux_missing_prereqs() {
+  local t missing=()
+  for t in git curl file ps make; do
+    command -v "$t" >/dev/null 2>&1 || missing+=("$t")
+  done
+  { command -v cc >/dev/null 2>&1 || command -v gcc >/dev/null 2>&1; } || missing+=("a C compiler (gcc)")
+  (( ${#missing[@]} == 0 )) || printf '%s ' "${missing[@]}"
 }
 
 # --- Saved answers -----------------------------------------------------------
@@ -107,7 +142,7 @@ derive_answers() {
 # Put Homebrew on PATH if it is installed. Returns 1 if it is not.
 load_brew() {
   local b
-  for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+  for b in "${BREW_CANDIDATES[@]}"; do
     [[ -x "$b" ]] && eval "$("$b" shellenv)" && return 0
   done
   return 1
@@ -125,10 +160,14 @@ mise_source_note() {
   printf "mise is at %s, not installed by Homebrew, so 'brew upgrade' will not update it. To switch: rm '%s' && brew install mise" "$m" "$m"
 }
 
-# Xcode CLT, Homebrew and mise. Under --dry-run this only looks.
+# Xcode CLT (macOS), Homebrew and mise. Under --dry-run this only looks.
 ensure_prereqs() {
   local t
   if dry; then
+    if is_linux && ! load_brew; then
+      t="$(linux_missing_prereqs)"
+      [[ -z "$t" ]] || DRY_NOTES+=("Homebrew needs these on Linux, and they are not installed: $t")
+    fi
     load_brew || true
     for t in brew mise; do
       command -v "$t" >/dev/null 2>&1 || DRY_NOTES+=("$t is not installed, so checks that need it were skipped")
@@ -137,10 +176,15 @@ ensure_prereqs() {
     return 0
   fi
 
-  if ! xcode-select -p >/dev/null 2>&1; then
+  if is_macos && ! xcode-select -p >/dev/null 2>&1; then
     say "Installing Xcode Command Line Tools (a dialog will appear)..."
     xcode-select --install || true
     until xcode-select -p >/dev/null 2>&1; do sleep 5; done
+  fi
+
+  if is_linux && ! load_brew; then
+    t="$(linux_missing_prereqs)"
+    [[ -z "$t" ]] || die "Homebrew needs these on Linux: $t. Install them with your distribution's package manager (for example the build-essential, curl, git, file and procps packages), then run this again."
   fi
 
   if ! load_brew; then
@@ -209,7 +253,7 @@ brew_install_missing() {
 # Common start for every topic installer: load the saved answers (running
 # script/ask first if there are none), and make Homebrew and mise available.
 install_prelude() {
-  require_macos
+  require_supported_os
   dry && die "--dry-run is only supported by script/ask."
   load_brew || true
   { command -v brew >/dev/null 2>&1 && command -v mise >/dev/null 2>&1; } || ensure_prereqs

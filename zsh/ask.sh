@@ -97,13 +97,13 @@ ask_shell_extras() {
     ZOXIDE_CD=0
     if [[ " ${MISE_TOOLS:-} " == *" zoxide "* ]] && can_prompt; then
       echo
-      read -r -p "Replace 'cd' with zoxide (smarter cd; 'z' works either way; adds ZOXIDE_CMD_OVERRIDE=cd to ~/.zshenv)? [y/N] " ans </dev/tty || ans=""
+      read -r -p "Replace 'cd' with zoxide (smarter cd; 'z' works either way; adds ZOXIDE_CMD_OVERRIDE=cd to ~/.zshenv, or ~/.bashrc if you use bash)? [y/N] " ans </dev/tty || ans=""
       [[ "$ans" =~ ^[Yy] ]] && ZOXIDE_CD=1
     fi
   fi
 
   # zsh-autosuggestions and zsh-syntax-highlighting, installed from Homebrew.
-  if [[ -z "${ZSH_TYPING:-}" ]]; then
+  if [[ -z "${ZSH_TYPING:-}" ]] && uses_zsh; then
     ZSH_TYPING=0
     if can_prompt; then
       echo

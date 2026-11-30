@@ -7,6 +7,7 @@
 # Core
 brew "mise"   # manages the runtimes and CLI tools below; installed here so it is upgraded with Homebrew and lives in its bin dir
 brew "git"
+brew "bash-completion@2" if ENV["SHELL"].to_s.end_with?("bash")   # tab completion for bash users
 brew "gnupg"
 brew "coreutils"
 brew "wget"

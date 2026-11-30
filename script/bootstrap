@@ -91,8 +91,10 @@ setup_ssh_key () {
   else
     ssh-keygen -t ed25519 -C "$email"
     cat "$HOME/.ssh/id_ed25519.pub"
-    pbcopy < "$HOME/.ssh/id_ed25519.pub"
-    echo "Your ssh public key has been copied to your clipboard."
+    if "$DOTFILES_ROOT/bin/clipcopy" < "$HOME/.ssh/id_ed25519.pub" 2>/dev/null
+    then
+      echo "Your ssh public key has been copied to your clipboard."
+    fi
     echo "Add it to github.com (unless it's there already), then press Enter to continue."
     read
   fi
@@ -128,6 +130,8 @@ install_dotfiles () {
   link_begin
   while IFS= read -r src
   do
+    # zsh's files (~/.zshrc) are for zsh users only; bash users get a block in ~/.bashrc instead
+    case "$src" in "$DOTFILES_ROOT"/zsh/*) uses_zsh || continue ;; esac
     link_dotfile "$src" "$HOME/.$(basename "${src%.*}")"
   done < <(find "$DOTFILES_ROOT" -maxdepth 2 -name '*.symlink' | sort)
   link_summary
@@ -137,6 +141,7 @@ install_dotfiles () {
 # .zshrc loads it last). Create it from the template, but never touch an existing
 # one, or one that is a symlink.
 setup_zshrc_local () {
+  uses_zsh || return 0
   local f="$HOME/.zshrc.local"
   if [ -e "$f" ] || [ -L "$f" ]
   then
