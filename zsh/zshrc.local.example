@@ -20,3 +20,15 @@ export BUNDLE_GEM__FURY__IO="op://Developers/AIOS Operator Keys/Gem Fury Read-on
 #
 # FUNCTIONS
 #
+
+# cd ... / cd .... / etc: each extra dot beyond ".." goes up one more directory
+# (".." = 1 up, "..." = 2 up, "...." = 3 up, ...). Everything else passes through to the builtin.
+cd() {
+  if [[ $# -eq 1 && $1 =~ '^\.{3,}$' ]]; then
+    local up="" i
+    for (( i = 1; i < ${#1}; i++ )); do up+="../"; done
+    builtin cd "$up"
+  else
+    builtin cd "$@"
+  fi
+}
