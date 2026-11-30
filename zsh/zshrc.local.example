@@ -9,17 +9,43 @@
 # they do not use it. If a project's Gemfile relies on it, that project needs the real key:
 # run it as `op run -- bundle install`.
 export BUNDLE_GEM__FURY__IO="op://Developers/AIOS Operator Keys/Gem Fury Read-only"
+export GEMFURY_READ_TOKEN="op://Developers/AIOS Operator Keys/Gem Fury Read-only"
+export VAULT_ADDR=https://vault.ke-eng.io
+export VAULT_SKIP_VERIFY=true
 
 #
 # ALIASES
 #
-#alias brewup="brew update && brew upgrade && brew cleanup"
-#alias ll="ls -alhF --color=always | less -R -F -X"
-#alias reload="source ~/.zshrc"
+alias brewup="brew update && brew upgrade && brew cleanup"
+alias gitarc="git add . && git rebase --continue"
+alias gits="git status"
+alias gb="git branch"
+alias gp="git push"
+alias gs="git switch"
+alias gu="git up"
+alias gw="git worktree"
+alias ll="ls -alhF --color=always | less -R -F -X"
+alias ls="ls --color=always"
+alias reload="source ~/.zshrc"
 
 #
 # FUNCTIONS
 #
+function allup() {
+  echo "Updating mise..."
+  mise up
+  echo
+
+  echo "Updating homebrew..."
+  brewup
+  echo
+
+  echo "Done."
+}
+
+function gitl() {
+  git log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit --date=auto:human -"${1:-15}"
+}
 
 # cd ... / cd .... / etc: each extra dot beyond ".." goes up one more directory
 # (".." = 1 up, "..." = 2 up, "...." = 3 up, ...). Everything else passes through to the builtin.
