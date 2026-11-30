@@ -14,11 +14,10 @@
 #   MERGE_TOOL="vimdiff"         diff editor for [m]erge; the first pane is your
 #                                file. e.g. MERGE_TOOL="code --wait --diff"
 #   DOTFILES_BACKUP_DIR=...      default ~/.dotfiles-backup/<timestamp>
-#   LINK_TTY=/dev/tty            where answers are read from (for tests)
+#   DOTFILES_TTY=/dev/tty          where answers are read from (for tests)
 
 BACKUP_DIR="${DOTFILES_BACKUP_DIR:-$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)}"
 LINK_POLICY="${DOTFILES_LINK:-ask}"
-LINK_TTY="${LINK_TTY:-/dev/tty}"
 LINK_ALL=""            # "keep" or "new" once the user answers K or N
 LINK_INTERACTIVE=0
 LINK_LOG=()
@@ -42,8 +41,8 @@ link_begin() {
   LINK_INTERACTIVE=0
   dry && return 0
   [[ "$LINK_POLICY" == ask ]] || return 0
-  if { : <"$LINK_TTY"; } 2>/dev/null; then
-    exec 9<"$LINK_TTY"
+  if { : <"$DOTFILES_TTY"; } 2>/dev/null; then
+    exec 9<"$DOTFILES_TTY"
     LINK_INTERACTIVE=1
   fi
   return 0

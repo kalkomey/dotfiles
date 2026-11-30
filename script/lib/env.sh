@@ -3,11 +3,11 @@
 # Which OS and shell this run is for, and which topics apply to them. POSIX sh, because bin/dot
 # (#!/bin/sh) sources it as well as common.sh. Needs DOTFILES_ROOT (the repo root) to be set.
 
-# macos, linux, or other.
+# macos, linux, or other. DOTFILES_OS overrides what uname says (tests use it; so can you).
 dotfiles_os() {
-  case "$(uname -s)" in
-    Darwin) echo macos ;;
-    Linux) echo linux ;;
+  case "${DOTFILES_OS:-$(uname -s)}" in
+    macos|Darwin) echo macos ;;
+    linux|Linux) echo linux ;;
     *) echo other ;;
   esac
 }

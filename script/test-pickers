@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Runs script/ask, the single pickers, and the dotfile linker against canned answers: DOTFILES_TTY
+# points at a file instead of the terminal. Run: script/test-pickers
+set -u
+. "$(cd "$(dirname "$0")" && pwd)/lib/testing.sh"
+root="$TEST_ROOT"
+
+saved() { grep "^$1=" "$T_HOME/.config/dotfiles/install-choices" | cut -d= -f2-; }
+answers() { printf '%s\n' "$@" > "$TEST_TMP/answers"; }   # answers <line>...: what the user types
+
+# --- script/ask, end to end ---------------------------------------------------
+# Linux with bash has no oh-my-zsh, fonts or apps to ask about: languages, tools, Neovim,
+# starship, zoxide.
+sandbox_new
+answers "" "" n y y
+sandbox DOTFILES_OS=linux DOTFILES_SHELL=bash DOTFILES_TTY="$TEST_TMP/answers" -- "$root/script/ask" >/dev/null 2>&1
+check "linux/bash: answers are saved"         "1|1|0|0" "$(saved STARSHIP)|$(saved ZOXIDE_CD)|$(saved NEOVIM)|$(saved OHMYZSH)"
+check "linux/bash: no fonts or apps"           "none|none" "$(saved FONTS)|$(saved APPS)"
+
+# macOS with zsh: Neovim, then the shell menu (3 = oh-my-zsh and starship), the plugin picker
+# (Enter keeps the defaults), then zoxide (Enter = no) and the typing helpers (Enter = yes).
+sandbox_new
+answers y 3 "" "" ""
+sandbox DOTFILES_OS=macos DOTFILES_SHELL=zsh DOTFILES_TTY="$TEST_TMP/answers" \
+  MISE_LANGUAGES=ruby MISE_TOOLS="jq zoxide" FONTS=none APPS=none -- "$root/script/ask" >/dev/null 2>&1
+check "macos/zsh: Neovim"                      1 "$(saved NEOVIM)"
+check "macos/zsh: oh-my-zsh and starship"      "1|1" "$(saved OHMYZSH)|$(saved STARSHIP)"
+check "macos/zsh: zoxide defaults to no"       0 "$(saved ZOXIDE_CD)"
+check "macos/zsh: typing helpers default yes"  1 "$(saved ZSH_TYPING)"
+
+# With no input at all (a closed terminal) every question takes its default and nothing hangs.
+sandbox_new
+: > "$TEST_TMP/answers"
+sandbox DOTFILES_OS=linux DOTFILES_SHELL=bash DOTFILES_TTY="$TEST_TMP/answers" -- "$root/script/ask" >/dev/null 2>&1
+check "end of input takes the defaults"        "0|0" "$(saved NEOVIM)|$(saved STARSHIP)"
+sandbox DOTFILES_OS=linux DOTFILES_SHELL=bash DOTFILES_TTY="$TEST_TMP/nowhere" -- "$root/script/ask" >/dev/null 2>&1
+check "no terminal still saves answers"        0 "$(saved NEOVIM)"
+
+# --- script/ask --dry-run: what it prints depends on the OS and shell ------------
+plan() { sandbox DOTFILES_OS="$1" DOTFILES_SHELL="$2" DOTFILES_TTY="$TEST_TMP/nowhere" -- "$root/script/ask" --dry-run 2>&1; }
+sandbox_new
+check "dry run saves nothing"                  no "$(plan macos zsh >/dev/null; [[ -e "$T_HOME/.config/dotfiles/install-choices" ]] && echo yes || echo no)"
+check "zsh user's plan shows oh-my-zsh"        yes "$(plan macos zsh | grep -q OHMYZSH && echo yes || echo no)"
+check "bash user's plan has no oh-my-zsh"      no  "$(plan linux bash | grep -q OHMYZSH && echo yes || echo no)"
+
+# --- the linker: a conflict is settled by the canned answer -------------------------
+sandbox_new
+mkdir -p "$TEST_TMP/repo/git"
+echo new > "$TEST_TMP/repo/git/gitconfig.symlink"
+echo mine > "$T_HOME/.gitconfig"
+link() { # link <answer>: link the one file, answering the conflict prompt
+  answers "$1"
+  sandbox DOTFILES_TTY="$TEST_TMP/answers" DOTFILES_BACKUP_DIR="$T_HOME/backup" DOTFILES_ROOT="$root" -- bash -c "
+    . '$root/script/lib/common.sh'; . '$root/script/lib/link.sh'
+    link_begin; link_dotfile '$TEST_TMP/repo/git/gitconfig.symlink' \"\$HOME/.gitconfig\"; link_summary" >/dev/null 2>&1
+}
+link k
+check "keep leaves the existing file"          mine "$(cat "$T_HOME/.gitconfig")"
+link n
+check "new links the repo's file"              new "$(cat "$T_HOME/.gitconfig")"
+check "and backs up the original"              mine "$(cat "$T_HOME/backup/.gitconfig")"
+finish

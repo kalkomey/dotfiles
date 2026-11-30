@@ -8,7 +8,7 @@ ask_neovim() {
     NEOVIM=0
     if can_prompt; then
       echo
-      read -r -p "Install Neovim + LazyVim (adds neovim, fd and lazygit; LazyVim wants a Nerd Font)? [y/N] " ans </dev/tty || ans=""
+      tty_read ans "Install Neovim + LazyVim (adds neovim, fd and lazygit; LazyVim wants a Nerd Font)? [y/N] " || ans=""
       [[ "$ans" =~ ^[Yy] ]] && NEOVIM=1
     fi
   fi

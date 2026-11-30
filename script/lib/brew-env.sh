@@ -8,11 +8,15 @@
 #               Returns 1 if Homebrew is not installed. Safe to call twice.
 #
 # Candidates, in order: Apple Silicon, Intel Mac, then Linux (system-wide, then per-user).
-# Adding a prefix means editing this list and nothing else.
+# Adding a prefix means editing this list and nothing else. DOTFILES_BREW_BINS (a space-separated
+# list of brew paths) replaces it, so tests can point at a stub instead of a real Homebrew.
 
 load_brew() {
-  for _brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew \
-                   /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
+  set -- /opt/homebrew/bin/brew /usr/local/bin/brew \
+         /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"
+  # shellcheck disable=SC2086
+  [ -z "${DOTFILES_BREW_BINS:-}" ] || set -- $DOTFILES_BREW_BINS
+  for _brew_bin in "$@"; do
     if [ -x "$_brew_bin" ]; then
       eval "$("$_brew_bin" shellenv)"
       unset _brew_bin

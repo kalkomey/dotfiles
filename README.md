@@ -224,6 +224,23 @@ copy/paste and the `pubkey` alias use `bin/clipcopy`, which needs `wl-clipboard`
 `xclip` or `xsel` on a desktop Linux (it simply does nothing over plain SSH). oh-my-zsh, its
 plugins and the typing helpers are zsh-only.
 
+#### Testing
+
+`script/test` runs every `script/test-*` and prints `all passed` or names the ones that failed;
+`script/test installers` runs just one. The tests use a temp `$HOME` with stub `brew` and `mise`,
+so nothing real is installed or touched. They reach the installer through four seams, each with a
+real adapter and a test one:
+
+| Seam | Real | In tests |
+| --- | --- | --- |
+| `DOTFILES_OS` (`macos`, `linux`, `other`) | `uname -s` | set directly |
+| `DOTFILES_SHELL` (`zsh`, `bash`) | `$SHELL` | set directly |
+| `DOTFILES_TTY` | `/dev/tty` | a file of canned answers, one per line |
+| `DOTFILES_BREW_BINS` | the usual Homebrew paths | the stub `brew` |
+
+The heavy installers (`brew bundle`, `mise install`, fonts, apps) are not tested. Check those by hand,
+for example by running `script/bootstrap` in an Ubuntu or Fedora container.
+
 See [ADR 0020](docs/adr/0020-linux-support-through-homebrew.md).
 
 ## custom install

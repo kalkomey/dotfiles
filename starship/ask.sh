@@ -9,7 +9,7 @@ ask_starship() {
       echo
       echo "starship is a fast, customizable shell prompt (https://starship.rs). It replaces the oh-my-zsh theme;"
       echo "A starter ~/.config/starship.toml is added if you have none."
-      read -r -p "Use the starship prompt? [y/N] " ans </dev/tty || ans=""
+      tty_read ans "Use the starship prompt? [y/N] " || ans=""
       [[ "$ans" =~ ^[Yy] ]] && STARSHIP=1
     fi
   fi

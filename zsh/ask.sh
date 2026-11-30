@@ -46,7 +46,7 @@ ask_shell() {
   echo "  4) neither"
   while :; do
     # End of input (Ctrl-D) would loop forever; treat it as "neither".
-    read -r -p "Choose 1-4: " ans </dev/tty || { OHMYZSH=0; STARSHIP=0; break; }
+    tty_read ans "Choose 1-4: " || { OHMYZSH=0; STARSHIP=0; break; }
     case "$ans" in
       1) OHMYZSH=1; STARSHIP=0; break ;;
       2) OHMYZSH=0; STARSHIP=1; break ;;
@@ -69,7 +69,7 @@ ask_zsh() {
       OHMYZSH=0
       if [[ "${STARSHIP:-0}" != 1 ]] && can_prompt; then
         echo
-        read -r -p "Install oh-my-zsh (a zsh framework with a theme and optional plugins)? [y/N] " ans </dev/tty || ans=""
+        tty_read ans "Install oh-my-zsh (a zsh framework with a theme and optional plugins)? [y/N] " || ans=""
         [[ ! "$ans" =~ ^[Yy] ]] || OHMYZSH=1
       fi
     fi
@@ -97,7 +97,7 @@ ask_shell_extras() {
     ZOXIDE_CD=0
     if [[ " ${MISE_TOOLS:-} " == *" zoxide "* ]] && can_prompt; then
       echo
-      read -r -p "Replace 'cd' with zoxide (smarter cd; 'z' works either way; adds ZOXIDE_CMD_OVERRIDE=cd to ~/.zshenv, or ~/.bashrc if you use bash)? [y/N] " ans </dev/tty || ans=""
+      tty_read ans "Replace 'cd' with zoxide (smarter cd; 'z' works either way; adds ZOXIDE_CMD_OVERRIDE=cd to ~/.zshenv, or ~/.bashrc if you use bash)? [y/N] " || ans=""
       [[ "$ans" =~ ^[Yy] ]] && ZOXIDE_CD=1
     fi
   fi
@@ -107,7 +107,7 @@ ask_shell_extras() {
     ZSH_TYPING=0
     if can_prompt; then
       echo
-      read -r -p "Suggest commands from history and highlight them as you type (zsh-autosuggestions, zsh-syntax-highlighting)? [Y/n] " ans </dev/tty || ans=""
+      tty_read ans "Suggest commands from history and highlight them as you type (zsh-autosuggestions, zsh-syntax-highlighting)? [Y/n] " || ans=""
       [[ "$ans" =~ ^[Nn] ]] || ZSH_TYPING=1
     fi
   fi

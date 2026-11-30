@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#
+# Run every script/test-* and report which ones failed. Exits non-zero if any did.
+#   script/test            all of them
+#   script/test answers    only script/test-answers (any name after "test-")
+# The tests touch only a temp $HOME, with stub brew and mise. See script/lib/testing.sh.
+
+cd "$(dirname "$0")" || exit 1
+failed=()
+if [[ -n "${1:-}" ]]; then set -- "test-$1"; else set -- test-*; fi
+for t in "$@"; do
+  [[ -x "$t" ]] || { echo "no such test: $t" >&2; exit 2; }
+  echo "== $t"
+  ./"$t" || failed+=("$t")
+done
+echo
+if (( ${#failed[@]} )); then echo "FAILED: ${failed[*]}"; exit 1; fi
+echo "all passed"

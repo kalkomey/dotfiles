@@ -16,8 +16,8 @@ DRY_RUN="${DRY_RUN:-0}"
 DRY_NOTES=()
 dry() { [[ "$DRY_RUN" == 1 ]]; }
 
-is_macos() { [[ "$(uname -s)" == "Darwin" ]]; }
-is_linux() { [[ "$(uname -s)" == "Linux" ]]; }
+is_macos() { [[ "$(dotfiles_os)" == macos ]]; }
+is_linux() { [[ "$(dotfiles_os)" == linux ]]; }
 
 # dotfiles_os, user_shell and topic_applies (which topics apply to this OS and shell) are in env.sh.
 . "$DOTFILES_ROOT/script/lib/env.sh"
@@ -227,7 +227,18 @@ install_prelude() {
 }
 
 # --- Pickers -----------------------------------------------------------------
-can_prompt() { { : </dev/tty; } 2>/dev/null; }
+# Where answers are read from. It is /dev/tty because stdin may be the script itself (curl | bash);
+# DOTFILES_TTY points it at a file of canned answers for tests.
+DOTFILES_TTY="${DOTFILES_TTY:-/dev/tty}"
+can_prompt() { { : <"$DOTFILES_TTY"; } 2>/dev/null; }
+
+# tty_read <var> <prompt>: print the prompt, read one line into <var>. Fails at end of input.
+# The terminal is opened once, on fd 8, so a file of canned answers is read line by line.
+tty_read() {
+  [[ -n "${_TTY_OPEN:-}" ]] || { exec 8<"$DOTFILES_TTY" || return 1; _TTY_OPEN=1; }
+  printf "%s" "$2" >&2
+  IFS= read -r -u 8 "$1"
+}
 
 # True if Homebrew has the Nerd Font cask for a short name (fira-code -> font-fira-code-nerd-font).
 valid_font() { { dry && ! command -v brew >/dev/null 2>&1; } && return 0; brew info --cask "font-$1-nerd-font" >/dev/null 2>&1; }
@@ -248,7 +259,7 @@ valid_spec() {
 
 # Generic checklist picker over the ITEM_* arrays.
 #   $1 = title, $2 = 1 if items carry editable versions (ITEM_VERS)
-# Reads from /dev/tty because stdin is the script under `curl | bash`.
+# Reads through tty_read because stdin is the script under `curl | bash`.
 # Sets PICKED to a space-separated list (name or name@version).
 pick_items() {
   local title="$1" versions="$2" validate="$3" i n tok ans mark ver name found spec bad
@@ -286,7 +297,7 @@ pick_items() {
     elif (( initial < base )); then
       echo "  'l' = show less"
     fi
-    read -r -p "  'a' = all, 'n' = none, Enter = accept: " ans </dev/tty || break
+    tty_read ans "  'a' = all, 'n' = none, Enter = accept: " || break
     if [[ -z "$ans" ]]; then
       # On accept, check anything the user typed or edited against mise so a
       # typo is caught now, not after a long compile.
