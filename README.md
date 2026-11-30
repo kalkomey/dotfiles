@@ -196,6 +196,11 @@ manager. Before you run it, install Homebrew's own requirements yourself (for ex
 `build-essential curl git file procps` on Debian and Ubuntu); the installer checks for
 them and says what is missing.
 
+Your user also needs `sudo` (passwordless is easiest, and is what the container test used):
+Homebrew's installer uses it once to create `/home/linuxbrew`. Without it, Homebrew stops with
+"Insufficient permissions to install Homebrew". Tested on Ubuntu 24.04 (arm64). The AWS Session
+Manager plugin is skipped on Linux because mise only packages it for macOS.
+
 #### Which shell gets set up
 
 The installer sets up **your login shell** (`$SHELL`), not whatever the OS ships, on macOS and
