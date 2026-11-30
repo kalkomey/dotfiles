@@ -48,12 +48,15 @@ function gitl() {
 }
 
 # cd ... / cd .... / etc: each extra dot beyond ".." goes up one more directory
-# (".." = 1 up, "..." = 2 up, "...." = 3 up, ...). Everything else passes through to the builtin.
+# (".." = 1 up, "..." = 2 up, "...." = 3 up, ...). Everything else passes through to
+# zoxide's cd (when zoxide replaces cd, see zsh/integrations.sh) or to the builtin.
 cd() {
   if [[ $# -eq 1 && $1 =~ '^\.{3,}$' ]]; then
     local up="" i
     for (( i = 1; i < ${#1}; i++ )); do up+="../"; done
     builtin cd "$up"
+  elif (( $+functions[__zoxide_z] )); then
+    __zoxide_z "$@"
   else
     builtin cd "$@"
   fi
