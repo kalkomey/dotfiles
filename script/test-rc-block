@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+#
+# Tests for rc_block (script/lib/common.sh) against a throwaway $HOME. Exits non-zero on the
+# first failure. Run: script/test-rc-block
+
+set -euo pipefail
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/script/lib/common.sh"
+
+HOME="$(mktemp -d)"; export HOME
+trap 'rm -rf "$HOME"' EXIT
+fails=0
+check() {   # check <description> <command...>
+  local desc="$1"; shift
+  if "$@"; then echo "ok   $desc"; else echo "FAIL $desc"; fails=$((fails + 1)); fi
+}
+count() { grep -cF -- "$2" "$1" || true; }
+BEGIN='# >>> dotfiles (t) >>>'
+
+# Appends to a file that does not exist yet.
+rc_block "$HOME/new" t "one" >/dev/null
+check "creates a missing file with the block" test "$(cat "$HOME/new")" = "$BEGIN
+one
+# <<< dotfiles (t) <<<"
+
+# Replaces in place, keeping what surrounds the block.
+printf 'before\n' > "$HOME/rc"
+rc_block "$HOME/rc" t "one" >/dev/null
+printf 'after\n' >> "$HOME/rc"
+rc_block "$HOME/rc" t "two" >/dev/null
+check "replaces the block" grep -qx two "$HOME/rc"
+check "drops the old body" test "$(count "$HOME/rc" one)" = 0
+check "keeps the text before" grep -qx before "$HOME/rc"
+check "keeps the text after" grep -qx after "$HOME/rc"
+
+# Re-running with the same body changes nothing.
+cp "$HOME/rc" "$HOME/rc.1"
+rc_block "$HOME/rc" t "two" >/dev/null
+check "idempotent" cmp -s "$HOME/rc" "$HOME/rc.1"
+check "one block only" test "$(count "$HOME/rc" "$BEGIN")" = 1
+
+# A last line without a newline stays intact.
+printf 'no newline' > "$HOME/nl"
+rc_block "$HOME/nl" t "x" >/dev/null
+check "keeps an unterminated last line" grep -qx 'no newline' "$HOME/nl"
+
+# Blocks with different names do not touch each other.
+rc_block "$HOME/rc" other "y" >/dev/null
+check "separate names coexist" test "$(count "$HOME/rc" "dotfiles (")" = 4
+
+# Never writes through a symlink; prints the block to stderr instead.
+printf 'target\n' > "$HOME/target"; ln -s "$HOME/target" "$HOME/link"
+err="$(rc_block "$HOME/link" t "z" 2>&1 >/dev/null)"
+check "leaves a symlink target alone" test "$(cat "$HOME/target")" = target
+check "prints the snippet for a symlink" grep -qF "$BEGIN" <<<"$err"
+check "symlink returns 0" rc_block "$HOME/link" t "z" 2>/dev/null
+
+# A dry run writes nothing.
+DRY_RUN=1 rc_block "$HOME/dry" t "d" >/dev/null
+check "dry run creates no file" test ! -e "$HOME/dry"
+
+echo
+(( fails == 0 )) && echo "all passed" || { echo "$fails failed"; exit 1; }

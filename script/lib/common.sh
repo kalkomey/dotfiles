@@ -35,6 +35,36 @@ user_shell() {
 uses_zsh() { [[ "$(user_shell)" == zsh ]]; }
 uses_bash() { [[ "$(user_shell)" == bash ]]; }
 
+# Put one managed block in a shell startup file: rc_block <file> <name> <body>.
+# The block is fenced by "# >>> dotfiles (<name>) >>>" / "# <<< dotfiles (<name>) <<<", so a re-run
+# replaces it in place (never duplicates, never touches anything outside it). Creates the file if
+# it is missing, keeps a last line that lacks its newline, writes nothing on a dry run, and
+# never edits through a symlink (ADR 0012: that would write into someone's dotfiles repo);
+# for a symlink it prints the block for you to add yourself. Always returns 0.
+rc_block() {
+  local file="$1" name="$2" body="$3" shown begin end block tmp
+  shown="${file/#$HOME/~}"
+  begin="# >>> dotfiles ($name) >>>"
+  end="# <<< dotfiles ($name) <<<"
+  block="$begin
+$body
+$end"
+  if dry; then say "[dry run] would update the $name block in $shown"; return 0; fi
+  if [[ -L "$file" ]]; then
+    warn "$shown is a symlink to $(readlink "$file"); not editing it. Add this yourself:"
+    printf '%s\n' "$block" >&2
+    return 0
+  fi
+  touch "$file"
+  tmp="$(mktemp)"
+  # Drop any previous block, then append the current one.
+  awk -v b="$begin" -v e="$end" '$0==b{skip=1} !skip{print} $0==e{skip=0}' "$file" > "$tmp"
+  [[ ! -s "$tmp" || -z "$(tail -c1 "$tmp")" ]] || echo >> "$tmp"
+  printf '%s\n' "$block" >> "$tmp"
+  cat "$tmp" > "$file"; rm -f "$tmp"
+  say "Updated the $name block in $shown"
+}
+
 # macOS and Linux are supported. On Linux, Homebrew (Linuxbrew) still supplies every
 # package, and we never touch the system package manager (apt, dnf, ...).
 require_supported_os() {
