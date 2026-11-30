@@ -23,6 +23,8 @@ is_linux() { [[ "$(dotfiles_os)" == linux ]]; }
 . "$DOTFILES_ROOT/script/lib/env.sh"
 
 uses_zsh() { [[ "$(user_shell)" == zsh ]]; }
+# The file that gets ZOXIDE_CMD_OVERRIDE=cd, which is the one thing both shells' installers write for the zoxide answer.
+zoxide_cd_file() { if uses_zsh; then echo "~/.zshenv"; else echo "~/.bashrc"; fi; }
 uses_bash() { [[ "$(user_shell)" == bash ]]; }
 
 # Put one managed block in a shell startup file: rc_block <file> <name> <body>.

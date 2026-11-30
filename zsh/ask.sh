@@ -87,31 +87,17 @@ ask_zsh() {
   return 0
 }
 
-# Two small options that do not depend on oh-my-zsh.
-ask_shell_extras() {
-  [[ -z "${SKIP_ZSH:-}" ]] || return 0
-
-  # zoxide can take over `cd` (z and zi are always there). zsh/install.sh writes the
-  # choice to ~/.zshenv. Only asked if the zoxide tool is being installed.
-  if [[ -z "${ZOXIDE_CD:-}" ]]; then
-    ZOXIDE_CD=0
-    if [[ " ${MISE_TOOLS:-} " == *" zoxide "* ]] && can_prompt; then
-      echo
-      tty_read ans "Replace 'cd' with zoxide (smarter cd; 'z' works either way; adds ZOXIDE_CMD_OVERRIDE=cd to ~/.zshenv, or ~/.bashrc if you use bash)? [y/N] " || ans=""
-      [[ "$ans" =~ ^[Yy] ]] && ZOXIDE_CD=1
-    fi
-  fi
-
-  # zsh-autosuggestions and zsh-syntax-highlighting, installed from Homebrew.
-  if [[ -z "${ZSH_TYPING:-}" ]] && uses_zsh; then
-    ZSH_TYPING=0
-    if can_prompt; then
-      echo
-      tty_read ans "Suggest commands from history and highlight them as you type (zsh-autosuggestions, zsh-syntax-highlighting)? [Y/n] " || ans=""
-      [[ "$ans" =~ ^[Nn] ]] || ZSH_TYPING=1
-    fi
-  fi
-  return 0
+# zsh-autosuggestions and zsh-syntax-highlighting, installed from Homebrew. (The zoxide cd
+# question is shell-neutral and lives in mise/ask.sh.)
+ask_zsh_typing() {
+  [[ -z "${SKIP_ZSH:-}" && -z "${ZSH_TYPING:-}" ]] || return 0
+  uses_zsh || return 0
+  ZSH_TYPING=0
+  can_prompt || return 0
+  local ans
+  echo
+  tty_read ans "Suggest commands from history and highlight them as you type (zsh-autosuggestions, zsh-syntax-highlighting)? [Y/n] " || ans=""
+  [[ "$ans" =~ ^[Nn] ]] || ZSH_TYPING=1
 }
 
 # What script/ask --dry-run shows after each zsh-owned answer.
@@ -119,10 +105,6 @@ ZSH_PLUGINS_note() {
   if [[ "$OHMYZSH" == 0 ]]; then echo "  (oh-my-zsh is off)"
   elif [[ -z "$ZSH_PLUGINS" ]]; then echo "  (theme only)"
   fi
-}
-ZOXIDE_CD_note() {
-  [[ "$ZOXIDE_CD" == 1 ]] || return 0
-  echo "  (adds ZOXIDE_CMD_OVERRIDE=cd to $(uses_zsh && echo ~/.zshenv || echo ~/.bashrc))"
 }
 ZSH_TYPING_note() {
   [[ "$ZSH_TYPING" == 1 ]] || return 0

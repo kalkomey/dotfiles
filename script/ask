@@ -4,12 +4,12 @@
 # unattended. Installs the prerequisites first (Xcode CLT on macOS, Homebrew, mise) because
 # answers are validated against them, then asks about:
 #
-#   mise/    languages and CLI tools
+#   mise/    languages and CLI tools, and whether zoxide replaces cd (any shell)
 #   fonts/   Nerd Fonts (macOS only: Homebrew casks)
 #   apps/    desktop applications (macOS only: Homebrew casks)
 #   neovim/  Neovim + LazyVim (opt-in)
 #   starship/ the starship prompt (opt-in)
-#   zsh/     shell setup, if your login shell is zsh (oh-my-zsh, starship, both or neither), oh-my-zsh plugins, zoxide cd, typing helpers
+#   zsh/     shell setup, if your login shell is zsh (oh-my-zsh, starship, both or neither), oh-my-zsh plugins, typing helpers
 #
 # Answers (declared in script/answers) are saved to ~/.config/dotfiles/install-choices and
 # reused silently on later runs. Each topic's install.sh reads them.
@@ -31,7 +31,7 @@
 #   OHMYZSH=1|0                            install oh-my-zsh, used only for its theme (see ask_shell in zsh/ask.sh)
 #   ZSH_PLUGINS="git gh ..."               oh-my-zsh plugins ("none" for the theme only)
 #   ZSH_TYPING=1|0                         zsh-autosuggestions and zsh-syntax-highlighting (default: ask, then no)
-#   ZOXIDE_CD=1|0                          replace cd with zoxide via ~/.zshenv or ~/.bashrc (default: ask, then no)
+#   ZOXIDE_CD=1|0                          replace cd with zoxide via ~/.zshenv or ~/.bashrc (default: ask, then no; zsh users with SKIP_ZSH are not asked)
 #   SKIP_ZSH=1                             skip the oh-my-zsh question and install
 #   SKIP_BREW_DEPS=1                       (mise/install.sh) skip build-library install
 #   RECONFIGURE=1                          ignore saved answers and ask again
@@ -99,6 +99,7 @@ if [[ -n "$SAVED_VARS" ]] && ! dry; then
 fi
 
 ask_mise
+ask_zoxide_cd
 # What applies where is in script/topics; the answers of topics that do not apply are set from
 # script/answers.
 set_unapplied_answers
@@ -110,7 +111,7 @@ if topic_applies zsh; then
   ask_zsh
 fi
 ask_starship
-ask_shell_extras
+ask_zsh_typing
 
 if dry; then
   print_plan

@@ -56,3 +56,22 @@ ask_mise() {
     warn "Skipping the AWS Session Manager plugin: mise only has it for macOS."
   fi
 }
+
+# zoxide can take over `cd` (z and zi are always there). The shell's installer writes the choice
+# (zoxide_cd_file). Only asked if the zoxide tool is being installed, and not for a zsh user who
+# turned zsh setup off with SKIP_ZSH, since nothing would write it.
+ask_zoxide_cd() {
+  [[ -z "${ZOXIDE_CD:-}" ]] || return 0
+  ZOXIDE_CD=0
+  [[ -z "${SKIP_ZSH:-}" ]] || ! uses_zsh || return 0
+  [[ " ${MISE_TOOLS:-} " == *" zoxide "* ]] && can_prompt || return 0
+  local ans
+  echo
+  tty_read ans "Replace 'cd' with zoxide (smarter cd; 'z' works either way; adds ZOXIDE_CMD_OVERRIDE=cd to $(zoxide_cd_file))? [y/N] " || ans=""
+  [[ ! "$ans" =~ ^[Yy] ]] || ZOXIDE_CD=1
+}
+
+ZOXIDE_CD_note() {
+  [[ "$ZOXIDE_CD" == 1 ]] || return 0
+  echo "  (adds ZOXIDE_CMD_OVERRIDE=cd to $(zoxide_cd_file))"
+}
