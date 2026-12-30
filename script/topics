@@ -1,0 +1,11 @@
+# Where each topic applies. One row per gated topic: <topic> [os=macos|linux] [shell=zsh|bash]
+# A topic with no row applies everywhere. Read by script/lib/env.sh (topic_applies), which
+# bin/dot, script/ask and script/bootstrap consult; installers do not repeat these checks.
+#
+# fonts and apps are Homebrew casks, which exist only on macOS; docker runs through Colima (a
+# VM for macOS), while on Linux the engine runs natively; zsh and bash set up your login shell.
+apps    os=macos
+fonts   os=macos
+docker  os=macos
+zsh     shell=zsh
+bash    shell=bash

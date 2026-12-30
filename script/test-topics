@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Checks script/lib/env.sh: topic_applies for each OS and shell, and user_shell's fallbacks.
+# Run: script/test-topics
+set -u
+. "$(cd "$(dirname "$0")" && pwd)/lib/testing.sh"
+root="$TEST_ROOT"
+# Run a snippet in sh, as bin/dot would, with DOTFILES_OS and DOTFILES_SHELL standing in for the
+# real machine.
+run() { # run <os> <shell> <snippet>
+  DOTFILES_OS="$1" DOTFILES_SHELL="$2" DOTFILES_ROOT="$root" sh -c ". '$root/script/lib/env.sh'; $3"
+}
+applies() { run "$1" "$2" "topic_applies $3 && echo yes || echo no"; }
+
+check "fonts on macOS"            yes "$(applies macos zsh fonts)"
+check "fonts on linux"            no  "$(applies linux bash fonts)"
+check "apps on linux"             no  "$(applies linux bash apps)"
+check "docker on macOS"           yes "$(applies macos bash docker)"
+check "docker on linux"           no  "$(applies linux zsh docker)"
+check "zsh for a zsh user"        yes "$(applies linux zsh zsh)"
+check "zsh for a bash user"       no  "$(applies macos bash zsh)"
+check "bash for a bash user"      yes "$(applies macos bash bash)"
+check "bash for a zsh user"       no  "$(applies linux zsh bash)"
+check "ungated topic (mise)"      yes "$(applies linux bash mise)"
+check "ungated topic on macOS"    yes "$(applies macos zsh starship)"
+check "unknown shell on macOS"    zsh "$(run macos fish user_shell)"
+check "unknown shell on linux"    bash "$(run linux fish user_shell)"
+check "uname still decides when DOTFILES_OS is unset" macos "$(env -u DOTFILES_OS sh -c ". '$root/script/lib/env.sh'; uname() { echo Darwin; }; dotfiles_os")"
+check "bin/dot runs under sh"     ok  "$(sh -n "$root/bin/dot" && echo ok)"
+finish

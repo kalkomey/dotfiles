@@ -6,4 +6,5 @@ gem: --no-document
 :verbose: true
 :sources:
 - https://rubygems.org
+- https://gem.fury.io/kalkomey/
 :backtrace: false

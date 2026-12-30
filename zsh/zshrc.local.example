@@ -1,0 +1,63 @@
+#
+# ENV VARIABLES
+#
+# Gemfury key for Kalkomey's private aios gems (aios-claude and aios).
+# This is a 1Password reference, not the key. The installer (ruby/install.sh) reads it with the
+# 1Password CLI (`op`), which needs 1Password unlocked with "Integrate with 1Password CLI" on.
+# You can put the key itself here instead.
+# Bundler also reads this variable for gem.fury.io. Our app Gemfiles carry their own token, so
+# they do not use it. If a project's Gemfile relies on it, that project needs the real key:
+# run it as `op run -- bundle install`.
+export BUNDLE_GEM__FURY__IO="op://Developers/AIOS Operator Keys/Gem Fury Read-only"
+export GEMFURY_READ_TOKEN="op://Developers/AIOS Operator Keys/Gem Fury Read-only"
+export VAULT_ADDR=https://vault.ke-eng.io
+export VAULT_SKIP_VERIFY=true
+
+#
+# ALIASES
+#
+alias brewup="brew update && brew upgrade && brew cleanup"
+alias gitarc="git add . && git rebase --continue"
+alias gits="git status"
+alias gb="git branch"
+alias gp="git push"
+alias gs="git switch"
+alias gu="git up"
+alias gw="git worktree"
+alias ll="ls -alhF --color=always | less -R -F -X"
+alias ls="ls --color=always"
+alias reload="source ~/.zshrc"
+
+#
+# FUNCTIONS
+#
+function allup() {
+  echo "Updating mise..."
+  mise up
+  echo
+
+  echo "Updating homebrew..."
+  brewup
+  echo
+
+  echo "Done."
+}
+
+function gitl() {
+  git log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit --date=auto:human -"${1:-15}"
+}
+
+# cd ... / cd .... / etc: each extra dot beyond ".." goes up one more directory
+# (".." = 1 up, "..." = 2 up, "...." = 3 up, ...). Everything else passes through to
+# zoxide's cd (when zoxide replaces cd, see zsh/integrations.sh) or to the builtin.
+cd() {
+  if [[ $# -eq 1 && $1 =~ '^\.{3,}$' ]]; then
+    local up="" i
+    for (( i = 1; i < ${#1}; i++ )); do up+="../"; done
+    builtin cd "$up"
+  elif (( $+functions[__zoxide_z] )); then
+    __zoxide_z "$@"
+  else
+    builtin cd "$@"
+  fi
+}
